@@ -6,8 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Scaffold
@@ -56,24 +59,14 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
 
-                    var currentColor: Color by remember { mutableStateOf(Color.Black) } // gives the ability to change the variable
-                    // starts the box as black and redraws the color
-
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { // aligns the elements in the middle
                         // color UI
                         // button
                         // items declared like this ^ will appear on the emulator in that order
                         TopBanner()
 
-                        /*Spacer(
-                            modifier = Modifier
-                                .height(30.dp)
-                        ) // adds a space above the color box*/
 
                         Spacer(modifier = Modifier.height(32.dp))
-
-                        /*   Button(onClick = { currentColor = generateRandomColor() }) {
-                               Text(text = "Generate new color")*/
                     }
                 }
 
@@ -82,17 +75,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun generateRandomColor(): Color {
-    return Color(
-        red = Random.nextInt(0, 255),
-        blue = Random.nextInt(0, 255),
-        green = Random.nextInt(0, 255)
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopBanner() {
+private fun TopBanner() {
+    // hardcoded list of employee "names" to test out UI
+    val staffList = mutableListOf("Employee 1", "Employee 2", "Employee 3", "Employee 4",
+        "Employee 5", "Employee 6", "Employee 7", "Employee 8", "Employee 9")
+
+    // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -107,23 +97,25 @@ fun TopBanner() {
         },
     ) { innerPadding ->
         // main content goes here
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-        )
-        {
-            EmployeeNameCard()
+                .padding(5.dp)
+        ) {
+            // iterates through the names in staffList
+            items (staffList.size) { index ->
+                EmployeeCard(employeeName = staffList[index])
+            }
         }
     }
 }
 
-
-@Preview(showBackground = true)
+//@Preview(showBackground = true)
 @Composable
 // displays an employee
-fun EmployeeNameCard() {
+private fun EmployeeCard(employeeName: String) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primary
@@ -131,16 +123,35 @@ fun EmployeeNameCard() {
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        border = BorderStroke(1.dp, Color.DarkGray)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        shape = RectangleShape,
+        border = BorderStroke(1.dp, Color.Gray)
     ) {
-        Text(
-            text = "Collette Patalinghog",
-            fontSize = 24.sp,
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            textAlign = TextAlign.Start
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         )
+
+        {
+            Text(
+                text = employeeName,
+                fontSize = 25.sp,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(16.dp),
+                textAlign = TextAlign.Start
+            )
+            Button(
+                onClick = { println("button") },
+                modifier = Modifier
+                    .padding(end = 16.dp)
+            ) {
+                Text(
+                    text = "edit",
+                    textAlign = TextAlign.End
+                )
+            }
+        }
     }
 }
