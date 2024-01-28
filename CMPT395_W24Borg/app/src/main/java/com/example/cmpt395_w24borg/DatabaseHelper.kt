@@ -1,3 +1,4 @@
+package com.example.cmpt395_w24borg
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
