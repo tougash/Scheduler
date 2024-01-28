@@ -49,7 +49,11 @@ import kotlin.random.Random
 import com.example.cmpt395_w24borg.ui.theme.CMPT395_W24BorgTheme
 
 class MainActivity : ComponentActivity() {
+    val dBHelper = DatabaseHelper(this@MainActivity)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // add existing employees like this:
+        // dBHelper.insertStaff("Sam Brown", "7805554545", "sam@email.com", "yes", "yes")
+
         super.onCreate(savedInstanceState)
         setContent {
             CMPT395_W24BorgTheme {

@@ -1,0 +1,152 @@
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class DatabaseHelper(context: Context) :
+    SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+
+    companion object {
+        const val DATABASE_NAME = "STAFF_SCHEDULING"
+        const val DATABASE_VERSION = 1
+
+        // STAFF table columns
+        const val TABLE_STAFF = "STAFF"
+        const val COLUMN_ID = "ID"
+        const val COLUMN_NAME = "NAME"
+        const val COLUMN_PHONE = "PHONE"
+        const val COLUMN_EMAIL = "EMAIL"
+        const val COLUMN_ABILITY_TO_OPEN = "ABILITY_TO_OPEN"
+        const val COLUMN_ABILITY_TO_CLOSE = "ABILITY_TO_CLOSE"
+
+        // SHIFTS table columns
+        const val TABLE_SHIFTS = "SHIFTS"
+        const val COLUMN_SHIFT_ID = "ID"
+        const val COLUMN_STAFF_ID = "STAFF_ID"
+        const val COLUMN_SHIFT_DATE = "DATE"
+        const val COLUMN_SHIFT_TIME = "TIME"
+
+        // AVAILABILITY_DAYS table columns
+        const val TABLE_AVAILABILITY_DAYS = "AVAILABILITY_DAYS"
+        const val COLUMN_AVAILABILITY_ID = "ID"
+        const val COLUMN_AVAILABILITY_STAFF_ID = "STAFF_ID"
+        const val COLUMN_SUN = "SUN"
+        const val COLUMN_M_OPEN = "M_OPEN"
+        const val COLUMN_M_CLOSE = "M_CLOSE"
+        const val COLUMN_T_OPEN = "T_OPEN"
+        const val COLUMN_T_CLOSE = "T_CLOSE"
+        const val COLUMN_W_OPEN = "W_OPEN"
+        const val COLUMN_W_CLOSE = "W_CLOSE"
+        const val COLUMN_TH_OPEN = "TH_OPEN"
+        const val COLUMN_TH_CLOSE = "TH_CLOSE"
+        const val COLUMN_F_OPEN = "F_OPEN"
+        const val COLUMN_F_CLOSE = "F_CLOSE"
+        const val COLUMN_SAT = "SAT"
+
+        // AVAILABILITY_EXCEPTION table columns
+        const val TABLE_AVAILABILITY_EXCEPTION = "AVAILABILITY_EXCEPTION"
+        const val COLUMN_EXCEPTION_ID = "ID"
+        const val COLUMN_EXCEPTION_STAFF_ID = "STAFF_ID"
+        const val COLUMN_DAY_OF_MONTH = "DAY_OF_MONTH"
+        const val COLUMN_CANNOT_TIME = "CANNOT_TIME"
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        val CREATE_STAFF_TABLE = (
+                "CREATE TABLE $TABLE_STAFF ($COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "$COLUMN_NAME TEXT, $COLUMN_PHONE TEXT, $COLUMN_EMAIL TEXT, " +
+                        "$COLUMN_ABILITY_TO_OPEN TEXT, $COLUMN_ABILITY_TO_CLOSE TEXT)"
+                )
+
+        val CREATE_SHIFTS_TABLE = (
+                "CREATE TABLE $TABLE_SHIFTS ($COLUMN_SHIFT_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "$COLUMN_STAFF_ID INTEGER, $COLUMN_SHIFT_DATE TEXT, $COLUMN_SHIFT_TIME " +
+                        "TEXT)"
+                )
+
+        val CREATE_AVAILABILITY_DAYS_TABLE = (
+                "CREATE TABLE $TABLE_AVAILABILITY_DAYS ($COLUMN_AVAILABILITY_ID INTEGER PRIMARY" +
+                        " KEY AUTOINCREMENT, $COLUMN_AVAILABILITY_STAFF_ID INTEGER, $COLUMN_SUN " +
+                        "TEXT, $COLUMN_M_OPEN TEXT, $COLUMN_M_CLOSE TEXT, $COLUMN_T_OPEN TEXT, " +
+                        "$COLUMN_T_CLOSE TEXT, $COLUMN_W_OPEN TEXT, $COLUMN_W_CLOSE TEXT, " +
+                        "$COLUMN_TH_OPEN TEXT, $COLUMN_TH_CLOSE TEXT, $COLUMN_F_OPEN TEXT, " +
+                        "$COLUMN_F_CLOSE TEXT, $COLUMN_SAT TEXT)"
+                )
+
+        val CREATE_AVAILABILITY_EXCEPTION_TABLE = (
+                "CREATE TABLE $TABLE_AVAILABILITY_EXCEPTION ($COLUMN_EXCEPTION_ID INTEGER " +
+                        "PRIMARY KEY AUTOINCREMENT, $COLUMN_EXCEPTION_STAFF_ID INTEGER, " +
+                        "$COLUMN_DAY_OF_MONTH TEXT, $COLUMN_CANNOT_TIME TEXT)"
+                )
+
+        // Execute the queries to create the tables
+        db.execSQL(CREATE_STAFF_TABLE)
+        db.execSQL(CREATE_SHIFTS_TABLE)
+        db.execSQL(CREATE_AVAILABILITY_DAYS_TABLE)
+        db.execSQL(CREATE_AVAILABILITY_EXCEPTION_TABLE)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_STAFF")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SHIFTS")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_AVAILABILITY_DAYS")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_AVAILABILITY_EXCEPTION")
+
+        onCreate(db)
+    }
+
+    fun insertStaff(name: String, phone: String, email: String, abilityToOpen: String,
+                    abilityToClose: String) {
+        val values = ContentValues().apply {
+            put(COLUMN_NAME, name)
+            put(COLUMN_PHONE, phone)
+            put(COLUMN_EMAIL, email)
+            put(COLUMN_ABILITY_TO_OPEN, abilityToOpen)
+            put(COLUMN_ABILITY_TO_CLOSE, abilityToClose)
+        }
+
+        writableDatabase.insert(TABLE_STAFF, null, values)
+    }
+
+    fun insertShift(staffId: Int, date: String, time: String) {
+        val values = ContentValues().apply {
+            put(COLUMN_STAFF_ID, staffId)
+            put(COLUMN_SHIFT_DATE, date)
+            put(COLUMN_SHIFT_TIME, time)
+        }
+
+        writableDatabase.insert(TABLE_SHIFTS, null, values)
+    }
+
+    fun insertAvailabilityDay(staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
+    String, tClose: String, wOpen: String, wClose: String, thOpen: String, thClose: String, fOpen:
+                              String, fClose: String, sat: String) {
+        val values = ContentValues().apply {
+            put(COLUMN_AVAILABILITY_STAFF_ID, staffId)
+            put(COLUMN_SUN, sun)
+            put(COLUMN_M_OPEN, mOpen)
+            put(COLUMN_M_CLOSE, mClose)
+            put(COLUMN_T_OPEN, tOpen)
+            put(COLUMN_T_CLOSE, tClose)
+            put(COLUMN_W_OPEN, wOpen)
+            put(COLUMN_W_CLOSE, wClose)
+            put(COLUMN_TH_OPEN, thOpen)
+            put(COLUMN_TH_CLOSE, thClose)
+            put(COLUMN_F_OPEN, fOpen)
+            put(COLUMN_F_CLOSE, fClose)
+            put(COLUMN_SAT, sat)
+        }
+
+        writableDatabase.insert(TABLE_AVAILABILITY_DAYS, null, values)
+    }
+
+    fun insertAvailabilityException(staffId: Int, dayOfMonth: String, cannotTime: String) {
+        val values = ContentValues().apply {
+            put(COLUMN_EXCEPTION_STAFF_ID, staffId)
+            put(COLUMN_DAY_OF_MONTH, dayOfMonth)
+            put(COLUMN_CANNOT_TIME, cannotTime)
+        }
+
+        writableDatabase.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
+    }
+}
