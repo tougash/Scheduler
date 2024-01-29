@@ -5,7 +5,7 @@ import java.time.LocalDate
 class StaffMember (fName:String, lName:String, id:Int, training: Training, phone:String, email:String){
 
     var availability = ArrayList<ShiftTimes>()
-    var exception = ArrayList<LocalDate>()
+    var exceptions = ArrayList<LocalDate>()
 
     fun addAvailability(shift:ShiftTimes)
     {
@@ -20,6 +20,14 @@ class StaffMember (fName:String, lName:String, id:Int, training: Training, phone
         if(shift in availability)
         {
             availability.remove(shift)
+        }
+    }
+    
+    fun addException(day:LocalDate)
+    {
+        if (day !in exceptions)
+        {
+            exceptions.add(day)
         }
     }
 }
