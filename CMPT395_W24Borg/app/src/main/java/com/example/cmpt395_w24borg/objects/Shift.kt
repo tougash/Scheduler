@@ -34,4 +34,5 @@ class Shift (shift:ShiftTimes, worker1:StaffMember, worker2:StaffMember, time:Lo
             }
             field = value
         }
+    var time = time
 }
