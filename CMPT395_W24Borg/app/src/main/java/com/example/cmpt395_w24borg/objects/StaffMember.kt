@@ -2,14 +2,14 @@ package com.example.cmpt395_w24borg.objects
 
 import java.time.LocalDate
 
-class StaffMember (fName:String, lName:String, id:Int, training: Training, phone:String, email:String){
+class StaffMember (name:String, id:Int, training: Training, phone:String, email:String, status:String){
 
-    var fName = fName
-    var lName = lName
+    var name = name
     var id = id
     var training = training
     var phone = phone
     var email = email
+    var status = status
     var availability = ArrayList<ShiftTimes>()
     var exceptions = ArrayList<LocalDate>()
 

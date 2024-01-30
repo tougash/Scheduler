@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -18,7 +19,7 @@ fun NavGraphSetup(
         composable(
             route = Screen.StaffListScreen.route
         ) {
-            StaffListScreen(navController)
+            StaffListScreen(navController, LocalContext.current)
         }
         composable(
             route = "${Screen.EmployeeEditScreen.route}/{employeeName}",
