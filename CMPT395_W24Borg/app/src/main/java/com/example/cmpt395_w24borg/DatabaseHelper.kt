@@ -17,8 +17,8 @@ class DatabaseHelper(context: Context) :
         const val COLUMN_NAME = "NAME"
         const val COLUMN_PHONE = "PHONE"
         const val COLUMN_EMAIL = "EMAIL"
-        const val COLUMN_ABILITY_TO_OPEN = "ABILITY_TO_OPEN"
-        const val COLUMN_ABILITY_TO_CLOSE = "ABILITY_TO_CLOSE"
+        const val COLUMN_TRAINING = "TRAINING"
+        const val COLUMN_STATUS = "STATUS"
 
         // SHIFTS table columns
         const val TABLE_SHIFTS = "SHIFTS"
@@ -56,7 +56,7 @@ class DatabaseHelper(context: Context) :
         val CREATE_STAFF_TABLE = (
                 "CREATE TABLE $TABLE_STAFF ($COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
                         "$COLUMN_NAME TEXT, $COLUMN_PHONE TEXT, $COLUMN_EMAIL TEXT, " +
-                        "$COLUMN_ABILITY_TO_OPEN TEXT, $COLUMN_ABILITY_TO_CLOSE TEXT)"
+                        "$COLUMN_TRAINING TEXT, $COLUMN_STATUS TEXT)"
                 )
 
         val CREATE_SHIFTS_TABLE = (
@@ -96,14 +96,14 @@ class DatabaseHelper(context: Context) :
         onCreate(db)
     }
 
-    fun insertStaff(name: String, phone: String, email: String, abilityToOpen: String,
-                    abilityToClose: String) {
+    fun insertStaff(name: String, phone: String, email: String, training: String,
+                    status: String) {
         val values = ContentValues().apply {
             put(COLUMN_NAME, name)
             put(COLUMN_PHONE, phone)
             put(COLUMN_EMAIL, email)
-            put(COLUMN_ABILITY_TO_OPEN, abilityToOpen)
-            put(COLUMN_ABILITY_TO_CLOSE, abilityToClose)
+            put(COLUMN_TRAINING, training)
+            put(COLUMN_STATUS, status)
         }
 
         writableDatabase.insert(TABLE_STAFF, null, values)
