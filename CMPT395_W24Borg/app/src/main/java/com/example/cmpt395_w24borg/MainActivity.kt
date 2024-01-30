@@ -14,15 +14,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // add existing employees
         dBHelper.insertStaff("Sam Brown", "7805554545", "sam@email.com", "both", "active")
-        dBHelper.insertStaff("Emily White", "7807891234", "emily@email.com", "open", "active")
-        dBHelper.insertStaff("John Davis", "7805556789", "john@email.com", "close", "active")
-        dBHelper.insertStaff("Alex Turner", "7803339876", "alex@email.com", "open", "active")
-        dBHelper.insertStaff("Mia Robinson", "7808765432", "mia@email.com", "close", "active")
+        dBHelper.insertStaff("Emily White", "7807891234", "emily@email.com", "opening", "active")
+        dBHelper.insertStaff("John Davis", "7805556789", "john@email.com", "closing", "active")
+        dBHelper.insertStaff("Alex Turner", "7803339876", "alex@email.com", "opening", "active")
+        dBHelper.insertStaff("Mia Robinson", "7808765432", "mia@email.com", "closing", "active")
         dBHelper.insertStaff("Carlos Rodriguez", "7804441122", "carlos@email.com", "both", "active")
         dBHelper.insertStaff("Olivia Smith", "7806668899", "olivia@email.com", "both", "active")
         dBHelper.insertStaff("Benjamin Lee", "7808887777", "ben@email.com", "both", "active")
         dBHelper.insertStaff("Sophie Johnson", "7805551234", "sophie@email.com", "none", "active")
-
         super.onCreate(savedInstanceState)
         setContent {
             CMPT395_W24BorgTheme {
