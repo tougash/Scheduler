@@ -22,20 +22,20 @@ fun NavGraphSetup(
             StaffListScreen(navController, LocalContext.current)
         }
         composable(
-            route = "${Screen.EmployeeEditScreen.route}/{employeeName}",
+            route = "${Screen.EmployeeEditScreen.route}/{staffId}",
             arguments = listOf(
-                navArgument("employeeName") { type = NavType.StringType }
+                navArgument("staffId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
             // backStackEntry = the list of employees from StaffListScreen
             val arguments = backStackEntry.arguments
-            val employeeName: String = if (arguments != null) {
-                arguments.getString("employeeName") ?: ""
+            val staffId: Int = if (arguments != null) {
+                arguments.getInt("staffId") ?: -1
             }
             else {
-                ""
+                -1
             }
-            EditScreen(employeeName = employeeName, navController = navController)
+            EditScreen(staffId = staffId, navController = navController)
         }
     }
 }
