@@ -1,5 +1,6 @@
 package com.example.cmpt395_w24borg
 
+import android.content.Context
 import android.graphics.drawable.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,13 +35,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.cmpt395_w24borg.objects.StaffMember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StaffListScreen(navController: NavController) {
-    // hardcoded list of employee "names" to test out UI
-    val staffList = mutableListOf("Employee 1", "Employee 2", "Employee 3", "Employee 4",
-        "Employee 5", "Employee 6", "Employee 7", "Employee 8", "Employee 9")
+fun StaffListScreen(navController: NavController, context: Context) {
+    lateinit var staffList: List<StaffMember>
+    staffList = ArrayList<StaffMember>()
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    staffList = dbHelper.readStaffTable()!!
 
     // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
@@ -67,8 +71,8 @@ fun StaffListScreen(navController: NavController) {
                 .padding(5.dp)
         ) {
             // iterates through the names in staffList
-            items (staffList.size) { index ->
-                EmployeeCard(employeeName = staffList[index], navController)
+            itemsIndexed(staffList) { index, item ->
+                EmployeeCard(employeeName = staffList[index].name, navController = navController)
             }
         }
     }

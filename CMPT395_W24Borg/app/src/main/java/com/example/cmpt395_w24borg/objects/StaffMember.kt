@@ -2,7 +2,7 @@ package com.example.cmpt395_w24borg.objects
 
 import java.time.LocalDate
 
-class StaffMember (name:String, id:Int, training: Training, phone:String, email:String){
+class StaffMember (name:String, id:Int, training: Training, phone:String, email:String, status:String){
 
     var name = name
         set(value) {
@@ -10,6 +10,7 @@ class StaffMember (name:String, id:Int, training: Training, phone:String, email:
                 throw IllegalArgumentException("Name must be a String.")
             }
             field = value }
+
     var id = id
         set(value) {
             if(value !is Int) {
@@ -34,6 +35,7 @@ class StaffMember (name:String, id:Int, training: Training, phone:String, email:
                 throw IllegalArgumentException("Email must be a String.")
             }
             field = value }
+    var status = status
     var availability = ArrayList<ShiftTimes>()
     var exceptions = ArrayList<LocalDate>()
 

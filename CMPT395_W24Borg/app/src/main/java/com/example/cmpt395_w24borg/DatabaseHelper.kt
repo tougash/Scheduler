@@ -1,8 +1,12 @@
 package com.example.cmpt395_w24borg
+
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.example.cmpt395_w24borg.objects.StaffMember
+import com.example.cmpt395_w24borg.objects.Training
 
 class DatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -149,5 +153,48 @@ class DatabaseHelper(context: Context) :
         }
 
         writableDatabase.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
+    }
+
+    fun readStaffTable(): ArrayList<StaffMember>? {
+        val db = this.readableDatabase
+        val cursorForStaff: Cursor = db.rawQuery("SELECT * FROM $TABLE_STAFF", null)
+        val staffList: ArrayList<StaffMember> = ArrayList()
+
+        // Get column index values
+        val idColIndex = cursorForStaff.getColumnIndex(COLUMN_ID)
+        val nameColIndex = cursorForStaff.getColumnIndex(COLUMN_NAME)
+        val phoneColIndex = cursorForStaff.getColumnIndex(COLUMN_PHONE)
+        val emailColIndex = cursorForStaff.getColumnIndex(COLUMN_EMAIL)
+        val trainingColIndex = cursorForStaff.getColumnIndex(COLUMN_TRAINING)
+        val statusColIndex = cursorForStaff.getColumnIndex(COLUMN_STATUS)
+
+        // Use the cursor to add data to the array list
+        if (cursorForStaff.moveToFirst()) {
+            do {
+                val trainingString = cursorForStaff.getString(trainingColIndex)
+                val trainingEnum: Training = when (trainingString.uppercase()) {
+                    "none" -> Training.NONE
+                    "opening" -> Training.OPENING
+                    "closing" -> Training.CLOSING
+                    "both" -> Training.BOTH
+                    else -> Training.NONE // not sure what to put here
+                }
+
+                staffList.add(
+                    StaffMember(
+                        // Reads all columns and gets all details
+                        cursorForStaff.getString(nameColIndex),
+                        cursorForStaff.getInt(idColIndex),
+                        trainingEnum,
+                        cursorForStaff.getString(phoneColIndex),
+                        cursorForStaff.getString(emailColIndex),
+                        cursorForStaff.getString(statusColIndex)
+                    )
+                )
+            } while (cursorForStaff.moveToNext()) // Moves cursor to next row
+        }
+        cursorForStaff.close()
+        db.close()
+        return staffList
     }
 }
