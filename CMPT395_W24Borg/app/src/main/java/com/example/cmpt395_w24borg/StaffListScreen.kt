@@ -72,7 +72,7 @@ fun StaffListScreen(navController: NavController, context: Context) {
         ) {
             // iterates through the names in staffList
             itemsIndexed(staffList) { index, item ->
-                EmployeeCard(employeeName = staffList[index].name, navController = navController)
+                EmployeeCard(staffName = staffList[index].name, staffId = staffList[index].id, navController = navController)
             }
         }
     }
@@ -81,7 +81,8 @@ fun StaffListScreen(navController: NavController, context: Context) {
 @Composable
 // displays an employee
 private fun EmployeeCard(
-    employeeName: String,
+    staffName: String,
+    staffId: Int,
     navController: NavController
 ) {
     Card(
@@ -103,7 +104,7 @@ private fun EmployeeCard(
 
         {
             Text(
-                text = employeeName,
+                text = staffName,
                 fontSize = 25.sp,
                 modifier = Modifier
                     .fillMaxHeight()
@@ -112,7 +113,7 @@ private fun EmployeeCard(
             )
             // when this button is clicked, it leads to the edit screen for that employee
             Button(
-                onClick = { navController.navigate("${Screen.EmployeeEditScreen.route}/$employeeName") },
+                onClick = { navController.navigate("${Screen.EmployeeEditScreen.route}/$staffId") },
                 modifier = Modifier
                     .padding(end = 16.dp)
             ) {
