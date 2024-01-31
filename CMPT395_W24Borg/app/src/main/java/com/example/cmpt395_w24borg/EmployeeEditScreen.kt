@@ -80,14 +80,20 @@ fun EditScreen(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(5.dp),
-            contentPadding = PaddingValues(vertical = 2.dp)
+                .padding(3.dp),
+            contentPadding = PaddingValues(vertical = 1.dp)
         ) {
             item {
                 AvailabilityTitleCard()
             }
             item {
                 AvailabilityCard()
+            }
+            item {
+                TrainingTitleCard()
+            }
+            item {
+                TrainingStatus()
             }
         }
     }
@@ -101,7 +107,7 @@ private fun AvailabilityTitleCard() {
             containerColor = MaterialTheme.colorScheme.primary
         ),
         modifier = Modifier
-            .padding(bottom = 5.dp)
+            .padding(bottom = 1.dp)
             .fillMaxWidth(),
         shape = RectangleShape,
         border = BorderStroke(1.dp, Color.LightGray)
@@ -109,6 +115,26 @@ private fun AvailabilityTitleCard() {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "General Availability",
+            fontSize = 18.sp
+        )
+    }
+}
+
+@Composable
+private fun TrainingTitleCard() {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier
+/*            .padding(bottom = 5.dp)*/
+            .fillMaxWidth(),
+        shape = RectangleShape,
+        border = BorderStroke(1.dp, Color.LightGray)
+    ) {
+        Text(
+            modifier = Modifier.padding(10.dp),
+            text = "Training Status",
             fontSize = 18.sp
         )
     }
@@ -135,10 +161,10 @@ private fun AvailabilityCard() {
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
         modifier = Modifier
-            .padding(bottom = 1.dp)
+            .padding(2.dp)
             .fillMaxWidth(),
         shape = RectangleShape,
-        border = BorderStroke(0.3.dp, Color.Gray)
+        border = BorderStroke(0.1.dp, Color.Gray)
     ) {
         Spacer(modifier = Modifier.height(5.dp))
 
@@ -248,3 +274,41 @@ private fun GetStaffName(
 
     return staffName
 }
+
+@Composable
+private fun TrainingStatus() {
+    val openCheckState = remember { mutableStateOf(false) }
+    val closeCheckState = remember { mutableStateOf(false) }
+
+    Card(
+        // container for the availability
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        modifier = Modifier
+            .padding(2.dp)
+            .fillMaxWidth(),
+        shape = RectangleShape,
+        border = BorderStroke(0.1.dp, Color.Gray)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = openCheckState.value,
+                onCheckedChange = { isChecked -> openCheckState.value = isChecked }
+            )
+            Text("Able to Open")
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = closeCheckState.value,
+                onCheckedChange = { isChecked -> closeCheckState.value = isChecked }
+            )
+            Text("Able to Close")
+        }
+    }
+}
+
