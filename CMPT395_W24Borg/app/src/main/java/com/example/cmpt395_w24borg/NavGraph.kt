@@ -7,10 +7,12 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.cmpt395_w24borg.objects.StaffMember
 
 @Composable
 fun NavGraphSetup(
-    navController: NavHostController
+    navController: NavHostController,
+    staffList:List<StaffMember>
 ) {
     NavHost(
         navController = navController,
@@ -19,7 +21,7 @@ fun NavGraphSetup(
         composable(
             route = Screen.StaffListScreen.route
         ) {
-            StaffListScreen(navController, LocalContext.current)
+            StaffListScreen(navController, staffList)
         }
         composable(
             route = "${Screen.EmployeeEditScreen.route}/{staffId}",

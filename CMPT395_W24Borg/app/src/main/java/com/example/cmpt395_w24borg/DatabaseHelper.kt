@@ -13,7 +13,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -190,6 +190,7 @@ class DatabaseHelper(context: Context) :
                 staffList.add(
                     StaffMember(
                         // Reads all columns and gets all details
+
                         cursorForStaff.getString(lastNameColIndex),
                         cursorForStaff.getString(firstNameColIndex),
                         cursorForStaff.getString(preferredNameColIndex),
