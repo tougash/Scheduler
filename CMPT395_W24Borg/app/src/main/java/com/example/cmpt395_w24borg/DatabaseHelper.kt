@@ -13,12 +13,14 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
         const val COLUMN_ID = "ID"
-        const val COLUMN_NAME = "NAME"
+        const val COLUMN_LAST_NAME = "LAST_NAME"
+        const val COLUMN_FIRST_NAME = "FIRST_NAME"
+        const val COLUMN_PREFERRED_NAME = "PREFERRED_NAME"
         const val COLUMN_PHONE = "PHONE"
         const val COLUMN_EMAIL = "EMAIL"
         const val COLUMN_TRAINING = "TRAINING"
@@ -59,8 +61,9 @@ class DatabaseHelper(context: Context) :
     override fun onCreate(db: SQLiteDatabase) {
         val CREATE_STAFF_TABLE = (
                 "CREATE TABLE $TABLE_STAFF ($COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                        "$COLUMN_NAME TEXT, $COLUMN_PHONE TEXT, $COLUMN_EMAIL TEXT, " +
-                        "$COLUMN_TRAINING TEXT, $COLUMN_STATUS TEXT)"
+                        "$COLUMN_LAST_NAME TEXT, $COLUMN_FIRST_NAME TEXT, " +
+                        "$COLUMN_PREFERRED_NAME TEXT, $COLUMN_PHONE TEXT, " +
+                        "$COLUMN_EMAIL TEXT, $COLUMN_TRAINING TEXT, $COLUMN_STATUS TEXT)"
                 )
 
         val CREATE_SHIFTS_TABLE = (
@@ -100,10 +103,12 @@ class DatabaseHelper(context: Context) :
         onCreate(db)
     }
 
-    fun insertStaff(name: String, phone: String, email: String, training: String,
-                    status: String) {
+    fun insertStaff(lastName: String, firstName: String, preferredName: String, phone:
+    String, email: String, training: String, status: String) {
         val values = ContentValues().apply {
-            put(COLUMN_NAME, name)
+            put(COLUMN_LAST_NAME, lastName)
+            put(COLUMN_FIRST_NAME, firstName)
+            put(COLUMN_PREFERRED_NAME, preferredName)
             put(COLUMN_PHONE, phone)
             put(COLUMN_EMAIL, email)
             put(COLUMN_TRAINING, training)
@@ -162,7 +167,9 @@ class DatabaseHelper(context: Context) :
 
         // Get column index values
         val idColIndex = cursorForStaff.getColumnIndex(COLUMN_ID)
-        val nameColIndex = cursorForStaff.getColumnIndex(COLUMN_NAME)
+        val lastNameColIndex = cursorForStaff.getColumnIndex(COLUMN_LAST_NAME)
+        val firstNameColIndex = cursorForStaff.getColumnIndex(COLUMN_FIRST_NAME)
+        val preferredNameColIndex = cursorForStaff.getColumnIndex(COLUMN_PREFERRED_NAME)
         val phoneColIndex = cursorForStaff.getColumnIndex(COLUMN_PHONE)
         val emailColIndex = cursorForStaff.getColumnIndex(COLUMN_EMAIL)
         val trainingColIndex = cursorForStaff.getColumnIndex(COLUMN_TRAINING)
@@ -183,9 +190,10 @@ class DatabaseHelper(context: Context) :
                 staffList.add(
                     StaffMember(
                         // Reads all columns and gets all details
-                        cursorForStaff.getString(nameColIndex),
-                        "",
-                        "",
+
+                        cursorForStaff.getString(lastNameColIndex),
+                        cursorForStaff.getString(firstNameColIndex),
+                        cursorForStaff.getString(preferredNameColIndex),
                         cursorForStaff.getInt(idColIndex),
                         trainingEnum,
                         cursorForStaff.getString(phoneColIndex),

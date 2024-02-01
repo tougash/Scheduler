@@ -17,15 +17,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // add employees for testing
-        dBHelper.insertStaff("Sam Brown", "7805554545", "sam@email.com", "both", "active")
-        dBHelper.insertStaff("Emily White", "7807891234", "emily@email.com", "opening", "active")
-        dBHelper.insertStaff("John Davis", "7805556789", "john@email.com", "closing", "active")
-        dBHelper.insertStaff("Alex Turner", "7803339876", "alex@email.com", "opening", "active")
-        dBHelper.insertStaff("Mia Robinson", "7808765432", "mia@email.com", "closing", "active")
-        dBHelper.insertStaff("Carlos Rodriguez", "7804441122", "carlos@email.com", "both", "active")
-        dBHelper.insertStaff("Olivia Smith", "7806668899", "olivia@email.com", "both", "active")
-        dBHelper.insertStaff("Benjamin Lee", "7808887777", "ben@email.com", "both", "active")
-        dBHelper.insertStaff("Sophie Johnson", "7805551234", "sophie@email.com", "none", "active")
+        dBHelper.insertStaff("Brown", "Sam", "Sam", "7805554545", "sam@email.com", "both", "active")
+        dBHelper.insertStaff("White","Emily", "Emily", "7807891234", "emily@email.com", "opening", "active")
+        dBHelper.insertStaff("Davis", "John", "John", "7805556789", "john@email.com", "closing", "active")
+        dBHelper.insertStaff("Turner", "Alex", "Alex", "7803339876", "alex@email.com", "opening", "active")
+        dBHelper.insertStaff("Robinson", "Mia", "Mia", "7808765432", "mia@email.com", "closing", "active")
+        dBHelper.insertStaff("Rodriguez", "Carlos", "Carlos", "7804441122", "carlos@email.com", "both", "active")
+        dBHelper.insertStaff("Smith", "Olivia", "Olivia", "7806668899", "olivia@email.com", "both", "active")
+        dBHelper.insertStaff("Lee", "Benjamin", "Benjamin","7808887777", "ben@email.com", "both", "active")
+        dBHelper.insertStaff("Johnson", "Sophie", "Sophie", "7805551234", "sophie@email.com", "none", "active")
 
         // add employee availability for testing
         dBHelper.insertAvailabilityDay(1, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
