@@ -270,7 +270,7 @@ private fun GetStaffName(
 
     val staffMember = staffList.find { staffMember ->
         staffMember.id == staffId }
-    val staffName = staffMember?.name
+    val staffName = staffMember?.fName
 
     return staffName
 }

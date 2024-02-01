@@ -6,11 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.ui.theme.CMPT395_W24BorgTheme
 
 class MainActivity : ComponentActivity() {
     lateinit var navController: NavHostController
     val dBHelper = DatabaseHelper(this@MainActivity)
+    var staffList = ArrayList<StaffMember>()
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // add employees for testing
         dBHelper.insertStaff("Sam Brown", "7805554545", "sam@email.com", "both", "active")
@@ -35,11 +39,12 @@ class MainActivity : ComponentActivity() {
         dBHelper.insertAvailabilityDay(9, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
 
         super.onCreate(savedInstanceState)
+        staffList = dBHelper.readStaffTable()!!
         setContent {
             CMPT395_W24BorgTheme {
 
                 navController = rememberNavController()
-                NavGraphSetup(navController = navController)
+                NavGraphSetup(navController = navController, staffList)
 
             }
         }

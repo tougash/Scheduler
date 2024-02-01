@@ -39,11 +39,7 @@ import com.example.cmpt395_w24borg.objects.StaffMember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StaffListScreen(navController: NavController, context: Context) {
-    lateinit var staffList: List<StaffMember>
-    staffList = ArrayList<StaffMember>()
-    val dbHelper: DatabaseHelper = DatabaseHelper(context)
-    staffList = dbHelper.readStaffTable()!!
+fun StaffListScreen(navController: NavController, staffList:List<StaffMember>) {
 
     // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
@@ -72,7 +68,7 @@ fun StaffListScreen(navController: NavController, context: Context) {
         ) {
             // iterates through the names in staffList
             itemsIndexed(staffList) { index, item ->
-                EmployeeCard(staffName = staffList[index].name, staffId = staffList[index].id, navController = navController)
+                EmployeeCard(staffName = staffList[index].fName, staffId = staffList[index].id, navController = navController)
             }
         }
     }
