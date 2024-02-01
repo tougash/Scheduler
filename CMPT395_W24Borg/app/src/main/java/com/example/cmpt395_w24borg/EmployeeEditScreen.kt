@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
+import android.database.Cursor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import com.example.cmpt395_w24borg.objects.Training
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +90,7 @@ fun EditScreen(
                 AvailabilityTitleCard()
             }
             item {
-                AvailabilityCard()
+                AvailabilityCard(staffId, context)
             }
             item {
                 TrainingTitleCard()
@@ -143,7 +145,11 @@ private fun TrainingTitleCard() {
 
 @Composable
 // this card holds the checkboxes for an Employee's availability
-private fun AvailabilityCard() {
+private fun AvailabilityCard(staffId: Int, context: Context) {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForAvailability: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_AVAILABILITY_DAYS} WHERE ${DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID}='$staffId'", null)
+
     // creation of checkboxes
     val openCheckboxes = listOf("MondayOpen", "TuesdayOpen",
         "WednesdayOpen", "ThursdayOpen", "FridayOpen")
@@ -155,6 +161,74 @@ private fun AvailabilityCard() {
     val openCheckState = remember { MutableList(openCheckboxes.size) { mutableStateOf(false) } }
     val closeCheckState = remember { MutableList(closeCheckboxes.size) { mutableStateOf(false) } }
     val fullCheckState = remember { MutableList(fullDayCheckboxes.size) { mutableStateOf(false) } }
+
+    if (cursorForAvailability.moveToFirst()) {
+        // Get database column indices
+        val sunColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_SUN)
+        val mOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_M_OPEN)
+        val mCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_M_CLOSE)
+        val tueOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_T_OPEN)
+        val tueCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_T_CLOSE)
+        val wOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_W_OPEN)
+        val wCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_W_CLOSE)
+        val thuOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TH_OPEN)
+        val thuCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TH_CLOSE)
+        val fOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_F_OPEN)
+        val fCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_F_CLOSE)
+        val satColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_SAT)
+
+        // Get value of column as boolean
+        val sunIsAvailable = getBoolFromColumn(cursorForAvailability.getString(sunColIndex))
+        // Get index of checkbox in UI
+        val fullSundayIndex = fullDayCheckboxes.indexOf("Sunday")
+        //val fullSundayBox = fullCheckState[fullSundayIndex].value
+        // Set checkbox value to match column value
+        fullCheckState[fullSundayIndex].value = sunIsAvailable
+
+        val mOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mOpenColIndex))
+        val mOpenIndex = openCheckboxes.indexOf("MondayOpen")
+        openCheckState[mOpenIndex].value = mOpenIsAvailable
+
+        val mCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mCloseColIndex))
+        val mCloseIndex = closeCheckboxes.indexOf("MondayClose")
+        closeCheckState[mCloseIndex].value = mCloseIsAvailable
+
+        val tueOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueOpenColIndex))
+        val tueOpenIndex = openCheckboxes.indexOf("TuesdayOpen")
+        openCheckState[tueOpenIndex].value = tueOpenIsAvailable
+
+        val tueCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueCloseColIndex))
+        val tueCloseIndex = closeCheckboxes.indexOf("TuesdayClose")
+        closeCheckState[tueCloseIndex].value = tueCloseIsAvailable
+
+        val wOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wOpenColIndex))
+        val wOpenIndex = openCheckboxes.indexOf("WednesdayOpen")
+        openCheckState[wOpenIndex].value = wOpenIsAvailable
+
+        val wCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wCloseColIndex))
+        val wCloseIndex = closeCheckboxes.indexOf("WednesdayClose")
+        closeCheckState[wCloseIndex].value = wCloseIsAvailable
+
+        val thuOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuOpenColIndex))
+        val thuOpenIndex = openCheckboxes.indexOf("ThursdayOpen")
+        openCheckState[thuOpenIndex].value = thuOpenIsAvailable
+
+        val thuCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuCloseColIndex))
+        val thuCloseIndex = closeCheckboxes.indexOf("ThursdayClose")
+        closeCheckState[thuCloseIndex].value = thuCloseIsAvailable
+
+        val fOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fOpenColIndex))
+        val fOpenIndex = openCheckboxes.indexOf("FridayOpen")
+        openCheckState[fOpenIndex].value = fOpenIsAvailable
+
+        val fCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fCloseColIndex))
+        val fCloseIndex = closeCheckboxes.indexOf("FridayClose")
+        closeCheckState[fCloseIndex].value = fCloseIsAvailable
+
+        val satIsAvailable = getBoolFromColumn(cursorForAvailability.getString(satColIndex))
+        val fullSaturdayIndex = fullDayCheckboxes.indexOf("Saturday")
+        fullCheckState[fullSaturdayIndex].value = satIsAvailable
+    }
 
     Card(
         // container for the availability
@@ -257,6 +331,17 @@ private fun AvailabilityCard() {
     // availability for Full
     val fullSaturday = fullDayCheckboxes.indexOf("Saturday"); val fullSaturdayAvail = fullCheckState[fullSaturday].value
     val fullSunday = fullDayCheckboxes.indexOf("Sunday"); val fullSundayAvail = fullCheckState[fullSunday].value
+
+    // Check if any changes are made to the availability checkboxes, then update database if needed
+    // For later: the update database code can go here when we get to editing availability. Use the variables above to get updated states
+    // For later: save button once we can change availability
+    dbHelper.close()
+    cursorForAvailability.close()
+}
+
+// This function will convert the string to bool for easy checkbox state setting
+private fun getBoolFromColumn(isAvailable: String): Boolean {
+    return "yes" in isAvailable
 }
 
 // this will retrieve the name of the staff member using their ID

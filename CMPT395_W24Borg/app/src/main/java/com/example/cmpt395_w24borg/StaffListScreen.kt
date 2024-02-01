@@ -67,7 +67,7 @@ fun StaffListScreen(navController: NavController, staffList:List<StaffMember>) {
         ) {
             // iterates through the names in staffList
             itemsIndexed(staffList) { index, item ->
-                EmployeeCard(staffName = staffList[index].fName, staffId = staffList[index].id, navController = navController)
+                EmployeeCard(staffMemberToShow = staffList[index], staffId = staffList[index].id, navController = navController)
             }
         }
     }
@@ -76,7 +76,7 @@ fun StaffListScreen(navController: NavController, staffList:List<StaffMember>) {
 @Composable
 // displays an employee
 private fun EmployeeCard(
-    staffName: String,
+    staffMemberToShow: StaffMember,
     staffId: Int,
     navController: NavController
 ) {
@@ -99,7 +99,7 @@ private fun EmployeeCard(
 
         {
             Text(
-                text = staffName,
+                text = "${staffMemberToShow.fName} (${staffMemberToShow.pName}) ${staffMemberToShow.lName}",
                 fontSize = 25.sp,
                 modifier = Modifier
                     .fillMaxHeight()

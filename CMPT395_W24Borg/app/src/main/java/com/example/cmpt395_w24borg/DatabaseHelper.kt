@@ -191,8 +191,8 @@ class DatabaseHelper(context: Context) :
                     StaffMember(
                         // Reads all columns and gets all details
 
-                        cursorForStaff.getString(lastNameColIndex),
                         cursorForStaff.getString(firstNameColIndex),
+                        cursorForStaff.getString(lastNameColIndex),
                         cursorForStaff.getString(preferredNameColIndex),
                         cursorForStaff.getInt(idColIndex),
                         trainingEnum,
