@@ -1,30 +1,32 @@
 package com.example.cmpt395_w24borg
 
-import android.content.Context
-import android.graphics.drawable.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.BottomNavigation
+import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +40,9 @@ import com.example.cmpt395_w24borg.objects.StaffMember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StaffListScreen(navController: NavController, staffList:List<StaffMember>) {
+fun StaffListScreen(
+    navController: NavController,
+    staffList:List<StaffMember>) {
 
     // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
@@ -51,11 +55,62 @@ fun StaffListScreen(navController: NavController, staffList:List<StaffMember>) {
                 title = {
                     Text(
                         text = "Staff",
-                        fontSize = 30.sp
+                        fontSize = 30.sp,
+                        modifier = Modifier.padding(8.dp)
                     )
                 }
             )
         },
+        bottomBar = {
+            BottomAppBar(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier
+                    .height(70.dp)
+            ) {
+                BottomNavigation(
+                    backgroundColor = Color.Transparent,
+                    elevation = 0.dp
+                ) {
+                    BottomNavigationItem(
+                        icon = {
+                            Icon(
+                                Icons.Filled.Groups,
+                                contentDescription = "Staff",
+                                tint = Color.Gray
+                            ) },
+                        label = {
+                            Text(
+                                text = "Staff",
+                                color = Color.Gray
+                            ) },
+                        selected = true,
+                        enabled = false,
+                        onClick = {
+                            navController.navigate(Screen.StaffListScreen.route) {
+                                popUpTo(navController.graph.startDestinationRoute!!)
+                                launchSingleTop = true
+                            }
+                        },
+                        selectedContentColor = Color.Black
+                    )
+                    BottomNavigationItem(
+                        icon = {
+                            Icon(
+                                Icons.Outlined.CalendarMonth,
+                                contentDescription = "Calendar"
+                            ) },
+                        label = { Text(text = "Schedule") },
+                        selected = navController.currentDestination?.route == Screen.CalendarScreen.route,
+                        onClick = {
+                            navController.navigate(Screen.CalendarScreen.route) {
+                                popUpTo(navController.graph.startDestinationRoute!!)
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+            }
+        }
     ) { innerPadding ->
         // main content goes here
         LazyColumn(
@@ -86,7 +141,7 @@ private fun EmployeeCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(75.dp)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         shape = RectangleShape,
         border = BorderStroke(1.dp, Color.Gray)
@@ -100,9 +155,8 @@ private fun EmployeeCard(
         {
             Text(
                 text = "${staffMemberToShow.fName} (${staffMemberToShow.pName}) ${staffMemberToShow.lName}",
-                fontSize = 25.sp,
+                fontSize = 21.sp,
                 modifier = Modifier
-                    .fillMaxHeight()
                     .padding(16.dp),
                 textAlign = TextAlign.Start
             )
@@ -110,10 +164,10 @@ private fun EmployeeCard(
             Button(
                 onClick = { navController.navigate("${Screen.EmployeeEditScreen.route}/$staffId") },
                 modifier = Modifier
-                    .padding(end = 16.dp)
+                    .padding(end = 3.dp)
             ) {
                 Icon(
-                    Icons.Rounded.Edit,
+                    Icons.Filled.Edit,
                     contentDescription = "Edit")
             }
         }

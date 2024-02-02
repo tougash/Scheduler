@@ -1,7 +1,6 @@
 package com.example.cmpt395_w24borg
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -16,11 +15,10 @@ fun NavGraphSetup(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.StaffListScreen.route
+        startDestination = Screen.CalendarScreen.route
     ) {
-        composable(
-            route = Screen.StaffListScreen.route
-        ) {
+        composable(route = Screen.StaffListScreen.route)
+        {
             StaffListScreen(navController, staffList)
         }
         composable(
@@ -33,11 +31,14 @@ fun NavGraphSetup(
             val arguments = backStackEntry.arguments
             val staffId: Int = if (arguments != null) {
                 arguments.getInt("staffId") ?: -1
-            }
-            else {
+            } else {
                 -1
             }
             EditScreen(staffId = staffId, navController = navController)
+        }
+        composable(route = Screen.CalendarScreen.route)
+        {
+            CalendarScreen(navController)
         }
     }
 }
