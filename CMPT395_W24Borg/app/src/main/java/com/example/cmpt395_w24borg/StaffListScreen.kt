@@ -75,14 +75,9 @@ fun StaffListScreen(
                         icon = {
                             Icon(
                                 Icons.Filled.Groups,
-                                contentDescription = "Staff",
-                                tint = Color.Gray
-                            ) },
+                                contentDescription = "Staff") },
                         label = {
-                            Text(
-                                text = "Staff",
-                                color = Color.Gray
-                            ) },
+                            Text(text = "Staff") },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -97,9 +92,10 @@ fun StaffListScreen(
                         icon = {
                             Icon(
                                 Icons.Outlined.CalendarMonth,
-                                contentDescription = "Calendar"
+                                contentDescription = "Calendar",
+                                tint = Color.Gray
                             ) },
-                        label = { Text(text = "Schedule") },
+                        label = { Text(text = "Schedule", color = Color.Gray) },
                         selected = navController.currentDestination?.route == Screen.CalendarScreen.route,
                         onClick = {
                             navController.navigate(Screen.CalendarScreen.route) {
