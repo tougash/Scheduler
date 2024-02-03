@@ -13,7 +13,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 6
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -92,6 +92,33 @@ class DatabaseHelper(context: Context) :
         db.execSQL(CREATE_SHIFTS_TABLE)
         db.execSQL(CREATE_AVAILABILITY_DAYS_TABLE)
         db.execSQL(CREATE_AVAILABILITY_EXCEPTION_TABLE)
+
+        // Use a separate database instance for inserting initial data
+        insertInitialData(db)
+    }
+
+    private fun insertInitialData(db: SQLiteDatabase) {
+        // add employees for testing
+        insertStaff(db, "Brown", "Sam", "Sam", "7805554545", "sam@email.com", "both", "active")
+        insertStaff(db, "White","Emily", "Emily", "7807891234", "emily@email.com", "opening", "active")
+        insertStaff(db, "Davis", "John", "John", "7805556789", "john@email.com", "closing", "active")
+        insertStaff(db, "Turner", "Alex", "Alex", "7803339876", "alex@email.com", "opening", "active")
+        insertStaff(db, "Robinson", "Mia", "Mia", "7808765432", "mia@email.com", "closing", "active")
+        insertStaff(db, "Rodriguez", "Carlos", "Carlos", "7804441122", "carlos@email.com", "both", "active")
+        insertStaff(db, "Smith", "Olivia", "Olivia", "7806668899", "olivia@email.com", "both", "active")
+        insertStaff(db, "Lee", "Benjamin", "Benjamin","7808887777", "ben@email.com", "both", "active")
+        insertStaff(db, "Johnson", "Sophie", "Sophie", "7805551234", "sophie@email.com", "none", "active")
+
+        // add employee availability for testing
+        insertAvailabilityDay(db, 1, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
+        insertAvailabilityDay(db, 2, "no", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no")
+        insertAvailabilityDay(db, 3, "no", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no")
+        insertAvailabilityDay(db, 4, "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "no")
+        insertAvailabilityDay(db, 5, "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "no")
+        insertAvailabilityDay(db, 6, "no", "no", "no", "no", "no", "yes", "no", "yes", "yes", "yes", "yes", "no")
+        insertAvailabilityDay(db, 7, "yes", "no", "yes", "yes", "no", "yes", "no", "no", "no", "yes", "no", "yes")
+        insertAvailabilityDay(db, 8, "yes", "no", "yes", "no", "yes", "no", "no", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 9, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -103,7 +130,7 @@ class DatabaseHelper(context: Context) :
         onCreate(db)
     }
 
-    fun insertStaff(lastName: String, firstName: String, preferredName: String, phone:
+    fun insertStaff(db: SQLiteDatabase, lastName: String, firstName: String, preferredName: String, phone:
     String, email: String, training: String, status: String) {
         val values = ContentValues().apply {
             put(COLUMN_LAST_NAME, lastName)
@@ -115,20 +142,20 @@ class DatabaseHelper(context: Context) :
             put(COLUMN_STATUS, status)
         }
 
-        writableDatabase.insert(TABLE_STAFF, null, values)
+        db.insert(TABLE_STAFF, null, values)
     }
 
-    fun insertShift(staffId: Int, date: String, time: String) {
+    fun insertShift(db: SQLiteDatabase, staffId: Int, date: String, time: String) {
         val values = ContentValues().apply {
             put(COLUMN_STAFF_ID, staffId)
             put(COLUMN_SHIFT_DATE, date)
             put(COLUMN_SHIFT_TIME, time)
         }
 
-        writableDatabase.insert(TABLE_SHIFTS, null, values)
+        db.insert(TABLE_SHIFTS, null, values)
     }
 
-    fun insertAvailabilityDay(staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
+    fun insertAvailabilityDay(db: SQLiteDatabase, staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
     String, tClose: String, wOpen: String, wClose: String, thOpen: String, thClose: String, fOpen:
                               String, fClose: String, sat: String) {
         val values = ContentValues().apply {
@@ -147,17 +174,17 @@ class DatabaseHelper(context: Context) :
             put(COLUMN_SAT, sat)
         }
 
-        writableDatabase.insert(TABLE_AVAILABILITY_DAYS, null, values)
+        db.insert(TABLE_AVAILABILITY_DAYS, null, values)
     }
 
-    fun insertAvailabilityException(staffId: Int, dayOfMonth: String, cannotTime: String) {
+    fun insertAvailabilityException(db: SQLiteDatabase, staffId: Int, dayOfMonth: String, cannotTime: String) {
         val values = ContentValues().apply {
             put(COLUMN_EXCEPTION_STAFF_ID, staffId)
             put(COLUMN_DAY_OF_MONTH, dayOfMonth)
             put(COLUMN_CANNOT_TIME, cannotTime)
         }
 
-        writableDatabase.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
+        db.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
     }
 
     fun readStaffTable(): ArrayList<StaffMember>? {
