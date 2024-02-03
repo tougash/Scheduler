@@ -40,5 +40,36 @@ fun NavGraphSetup(
         {
             CalendarScreen(navController)
         }
+        composable(
+            route = "${Screen.CalendarScreen.route}/{calendarDate}",
+            arguments = listOf(
+                navArgument("calendarDate") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            // backStackEntry = the CalendarScreen
+            val arguments = backStackEntry.arguments
+//            val calendarDate: String = if (arguments != null) {
+//                arguments.getString("calendarDate") ?: -1
+//            } else {
+//                -1
+//            }
+            WeekendAssignScreen(calendarDate = "Feb x, 2024", navController = navController)
+        }
+        composable(
+            route = "${Screen.CalendarScreen.route}/{calendarDate}",
+            arguments = listOf(
+                navArgument("calendarDate") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            // backStackEntry = the CalendarScreen
+            val arguments = backStackEntry.arguments
+//            val calendarDate: String = if (arguments != null) {
+//                arguments.getString("calendarDate") ?: -1
+//            } else {
+//                -1
+//            }
+            WeekdayAssignScreen(calendarDate = "Feb x, 2024", navController = navController)
+        }
     }
+
 }
