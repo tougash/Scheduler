@@ -158,6 +158,8 @@ fun CalendarScreen(navController: NavController) {
                         isSelected = day.date == selectedDate,
                         onClickedDay = { clickedDate ->
                         selectedDate = clickedDate
+                        // Go to WeekdayAssignScreen with the selected date when a day is clicked
+                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.toString()}")
                         }
                     ) },
                 monthHeader = {
