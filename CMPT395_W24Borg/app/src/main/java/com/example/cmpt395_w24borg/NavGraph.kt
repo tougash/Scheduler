@@ -7,6 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.cmpt395_w24borg.objects.StaffMember
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun NavGraphSetup(
@@ -41,29 +44,27 @@ fun NavGraphSetup(
             CalendarScreen(navController)
         }
         composable(
-            route = "${Screen.WeekendAssignScreen.route}/{calendarDate}",
-            arguments = listOf(
-                navArgument("calendarDate") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            // backStackEntry = the CalendarScreen
-            val arguments = backStackEntry.arguments
-            val calendarDate: String? = arguments?.getString("calendarDate")
-            if (calendarDate != null) {
-                WeekendAssignScreen(calendarDate = calendarDate, navController = navController)
-            }
-        }
-        composable(
             route = "${Screen.WeekdayAssignScreen.route}/{calendarDate}",
-            arguments = listOf(
+                    arguments = listOf(
                 navArgument("calendarDate") { type = NavType.StringType }
             )
         ) { backStackEntry ->
-            // backStackEntry = the CalendarScreen
             val arguments = backStackEntry.arguments
             val calendarDate: String? = arguments?.getString("calendarDate")
+
             if (calendarDate != null) {
-                WeekdayAssignScreen(calendarDate = calendarDate, navController = navController)
+                // Parse the selected date string into a LocalDate
+                val selectedLocalDate = LocalDate.parse(calendarDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+
+                // Determine if the selected date is a weekday
+                val isWeekday = selectedLocalDate.dayOfWeek.name in setOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
+
+                // Take user to the appropriate assign screen
+                if (isWeekday) {
+                    WeekdayAssignScreen(calendarDate = calendarDate, navController = navController)
+                } else {
+                    WeekendAssignScreen(calendarDate = calendarDate, navController = navController)
+                }
             }
         }
     }
