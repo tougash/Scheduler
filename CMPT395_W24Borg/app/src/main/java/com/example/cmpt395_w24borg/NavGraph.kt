@@ -41,34 +41,30 @@ fun NavGraphSetup(
             CalendarScreen(navController)
         }
         composable(
-            route = "${Screen.CalendarScreen.route}/{calendarDate}",
+            route = "${Screen.WeekendAssignScreen.route}/{calendarDate}",
             arguments = listOf(
-                navArgument("calendarDate") { type = NavType.IntType }
+                navArgument("calendarDate") { type = NavType.StringType }
             )
         ) { backStackEntry ->
             // backStackEntry = the CalendarScreen
             val arguments = backStackEntry.arguments
-//            val calendarDate: String = if (arguments != null) {
-//                arguments.getString("calendarDate") ?: -1
-//            } else {
-//                -1
-//            }
-            WeekendAssignScreen(calendarDate = "Feb x, 2024", navController = navController)
+            val calendarDate: String? = arguments?.getString("calendarDate")
+            if (calendarDate != null) {
+                WeekendAssignScreen(calendarDate = calendarDate, navController = navController)
+            }
         }
         composable(
-            route = "${Screen.CalendarScreen.route}/{calendarDate}",
+            route = "${Screen.WeekdayAssignScreen.route}/{calendarDate}",
             arguments = listOf(
-                navArgument("calendarDate") { type = NavType.IntType }
+                navArgument("calendarDate") { type = NavType.StringType }
             )
         ) { backStackEntry ->
             // backStackEntry = the CalendarScreen
             val arguments = backStackEntry.arguments
-//            val calendarDate: String = if (arguments != null) {
-//                arguments.getString("calendarDate") ?: -1
-//            } else {
-//                -1
-//            }
-            WeekdayAssignScreen(calendarDate = "Feb x, 2024", navController = navController)
+            val calendarDate: String? = arguments?.getString("calendarDate")
+            if (calendarDate != null) {
+                WeekdayAssignScreen(calendarDate = calendarDate, navController = navController)
+            }
         }
     }
 

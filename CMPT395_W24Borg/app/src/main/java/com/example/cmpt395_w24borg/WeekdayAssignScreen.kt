@@ -56,7 +56,6 @@ fun WeekdayAssignScreen(
     navController: NavController)
 {
     val context = LocalContext.current
-    val calendarDate = GetCalendarDateName(calendarDate, context)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -77,7 +76,7 @@ fun WeekdayAssignScreen(
                 ),
                 title = {
                     Text(
-                        text = "$calendarDate",
+                        text = calendarDate,
                         fontSize = 25.sp
                     )
                 }
@@ -115,12 +114,6 @@ fun WeekdayAssignScreen(
             }
         }
     }
-}
-
-@Composable
-private fun GetCalendarDateName(calendarDate: String, context: Context): String {
-    val date = "Feb x, 2024"
-    return date
 }
 
 @Composable
