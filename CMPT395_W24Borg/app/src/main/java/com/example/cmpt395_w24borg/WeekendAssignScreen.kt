@@ -53,6 +53,7 @@ import com.example.cmpt395_w24borg.objects.Training
 @Composable
 fun WeekendAssignScreen(
     calendarDate: String,
+    dayName: String,
     navController: NavController)
 {
     val context = LocalContext.current
@@ -76,7 +77,7 @@ fun WeekendAssignScreen(
                 ),
                 title = {
                     Text(
-                        text = calendarDate,
+                        text = "$calendarDate $dayName",
                         fontSize = 25.sp
                     )
                 }

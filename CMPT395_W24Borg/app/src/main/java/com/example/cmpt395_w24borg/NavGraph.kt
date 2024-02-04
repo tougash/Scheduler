@@ -45,7 +45,7 @@ fun NavGraphSetup(
         }
         composable(
             route = "${Screen.WeekdayAssignScreen.route}/{calendarDate}",
-                    arguments = listOf(
+            arguments = listOf(
                 navArgument("calendarDate") { type = NavType.StringType }
             )
         ) { backStackEntry ->
@@ -61,9 +61,9 @@ fun NavGraphSetup(
 
                 // Take user to the appropriate assign screen
                 if (isWeekday) {
-                    WeekdayAssignScreen(calendarDate = calendarDate, navController = navController)
+                    WeekdayAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController)
                 } else {
-                    WeekendAssignScreen(calendarDate = calendarDate, navController = navController)
+                    WeekendAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController)
                 }
             }
         }
