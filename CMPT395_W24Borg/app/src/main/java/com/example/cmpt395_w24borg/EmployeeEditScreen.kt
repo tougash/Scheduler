@@ -96,7 +96,7 @@ fun EditScreen(
                 TrainingTitleCard()
             }
             item {
-                TrainingStatus()
+                TrainingStatus(staffId, context)
             }
         }
     }
@@ -362,9 +362,36 @@ private fun GetStaffName(
 }
 
 @Composable
-private fun TrainingStatus() {
+private fun TrainingStatus(staffId: Int, context: Context) {
     val openCheckState = remember { mutableStateOf(false) }
     val closeCheckState = remember { mutableStateOf(false) }
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForAvailability: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'", null)
+
+    if(cursorForAvailability.moveToFirst())
+    {
+        val trainingColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
+        val isTrained = cursorForAvailability.getString(trainingColIndex).lowercase()
+
+        openCheckState.value = when(isTrained)
+        {
+            "opening" -> true
+            "closing" -> false
+            "both" -> true
+            "neither" -> false
+            else -> false
+        }
+
+        closeCheckState.value = when(isTrained)
+        {
+            "opening" -> false
+            "closing" -> true
+            "both" -> true
+            "neither" -> false
+            else -> false
+        }
+    }
 
     Card(
         // container for the availability
