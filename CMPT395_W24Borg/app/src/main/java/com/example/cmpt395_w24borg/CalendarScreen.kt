@@ -1,9 +1,13 @@
 package com.example.cmpt395_w24borg
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,19 +25,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.kizitonwose.calendar.compose.CalendarLayoutInfo
+import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
 import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.CalendarDay
+import com.kizitonwose.calendar.core.CalendarMonth
+import com.kizitonwose.calendar.core.DayPosition
 import com.kizitonwose.calendar.core.daysOfWeek
+import kotlinx.coroutines.flow.filterNotNull
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -42,19 +59,6 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(navController: NavController) {
-    val currentMonth = remember { YearMonth.now() }
-    val currentYear = remember { Year.now() }
-    val startMonth = remember { currentMonth.minusMonths(100) }
-    val endMonth = remember { currentMonth.plusMonths(100) }
-    val daysOfWeek = remember { daysOfWeek(firstDayOfWeek = DayOfWeek.SUNDAY) }
-
-    /*    val firstDayOfWeek = remember { firstDayOfWeekFromLocale() }*/
-    val state = rememberCalendarState(
-        startMonth = startMonth,
-        endMonth = endMonth,
-        firstVisibleMonth = currentMonth,
-        firstDayOfWeek = daysOfWeek.first()
-    )
 
     Scaffold(
         topBar = {
@@ -86,9 +90,10 @@ fun CalendarScreen(navController: NavController) {
                         icon = {
                             Icon(
                                 Icons.Outlined.Groups,
-                                contentDescription = "Staff"
+                                contentDescription = "Staff",
+                                tint = Color.Gray
                             ) },
-                        label = { Text(text = "Staff") },
+                        label = { Text(text = "Staff", color = Color.Gray) },
                         selected = navController.currentDestination?.route == Screen.StaffListScreen.route,
                         enabled = true,
                         onClick = {
@@ -103,15 +108,12 @@ fun CalendarScreen(navController: NavController) {
                         icon = {
                             Icon(
                                 Icons.Filled.CalendarMonth,
-                                contentDescription = "Calendar",
-                                tint = Color.Gray
+                                contentDescription = "Calendar"
                             )
                         },
                         label = {
                             Text(
-                                text = "Schedule",
-                                color = Color.Gray
-                            ) },
+                                text = "Schedule") },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -124,14 +126,54 @@ fun CalendarScreen(navController: NavController) {
                 }
             }
         }
-    ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
+    ) { innerPadding -> // shows the CALENDAR
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
+            val currentMonth = remember { YearMonth.now() }
+            val currentYear = remember { Year.now() }
+            val startMonth = remember { currentMonth.minusMonths(100) }
+            val endMonth = remember { currentMonth.plusMonths(100) }
+            val daysOfWeek = remember { daysOfWeek(firstDayOfWeek = DayOfWeek.SUNDAY) }
+
+            /*    val firstDayOfWeek = remember { firstDayOfWeekFromLocale() }*/
+            val state = rememberCalendarState(
+                startMonth = startMonth,
+                endMonth = endMonth,
+                firstVisibleMonth = currentMonth,
+                firstDayOfWeek = daysOfWeek.first()
+            )
+            val coroutineScope = rememberCoroutineScope()
+            val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
+            var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+
             MonthHeader(currentMonth = currentMonth, currentYear = currentYear)
             HorizontalCalendar(
                 state = state,
-                dayContent = { Day(it) },
+                dayContent = {
+                    day -> Day(
+                        day = day,
+                        isSelected = day.date == selectedDate,
+                        onClickedDay = { clickedDate ->
+                        selectedDate = clickedDate
+                        // Go to WeekdayAssignScreen with the selected date when a day is clicked
+                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.toString()}")
+                        }
+                    ) },
                 monthHeader = {
                     DaysOfWeekTitle(daysOfWeek = daysOfWeek) // Use the title as month header
+                },
+                monthBody = { _, content ->
+                    Box(
+                        modifier = Modifier.background(
+                            Color(0xFFD0BCFF)
+                            )
+                        )
+                    {
+                        content()
+                    }
                 }
             )
         }
@@ -139,14 +181,40 @@ fun CalendarScreen(navController: NavController) {
 }
 
 @Composable
-fun Day(day: CalendarDay) {
+fun Day(
+    day: CalendarDay,
+    isSelected: Boolean,
+    onClickedDay: (LocalDate) -> Unit
+) {
     Box(
         modifier = Modifier
             .aspectRatio(1f) // This is important for square sizing!
-            .height(70.dp),
-        contentAlignment = Alignment.Center
+            .height(70.dp)
+            .padding(3.dp)
+            .border(
+                width = if (isSelected) 1.dp else 0.dp,
+                color = if (isSelected) Color.Black else Color.Transparent
+            )
+            .background(color = if (isSelected) Color.Unspecified else Color.Transparent)
+            .clickable(
+                enabled = day.position == DayPosition.MonthDate,
+                //showRipple = !isSelected,
+                onClick = { onClickedDay(day.date) },
+            ),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Text(text = day.date.dayOfMonth.toString())
+        val textColor = when (day.position) {
+            DayPosition.MonthDate -> if (isSelected) Color.Black else Color.Unspecified
+            DayPosition.InDate, DayPosition.OutDate -> Color.Gray
+        }
+        Text(
+            text = day.date.dayOfMonth.toString(),
+            color = textColor,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .padding(top = 3.dp)
+                .align(Alignment.TopCenter)
+            )
     }
 }
 
@@ -158,6 +226,8 @@ fun DaysOfWeekTitle(daysOfWeek: List<DayOfWeek>) {
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
                 text = dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -170,6 +240,36 @@ fun MonthHeader(currentMonth: YearMonth, currentYear: Year) {
         modifier = Modifier
             .padding(vertical = 10.dp)
             .fillMaxWidth(),
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        fontWeight = FontWeight.Medium
     )
+}
+
+@Composable
+fun rememberFirstMostVisibleMonth(
+    state: CalendarState,
+    viewportPercent: Float = 50f,
+): CalendarMonth {
+    val visibleMonth = remember(state) { mutableStateOf(state.firstVisibleMonth) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.layoutInfo.firstMostVisibleMonth(viewportPercent) }
+            .filterNotNull()
+            .collect { month -> visibleMonth.value = month }
+    }
+    return visibleMonth.value
+}
+
+private fun CalendarLayoutInfo.firstMostVisibleMonth(viewportPercent: Float = 50f): CalendarMonth? {
+    return if (visibleMonthsInfo.isEmpty()) {
+        null
+    } else {
+        val viewportSize = (viewportEndOffset + viewportStartOffset) * viewportPercent / 100f
+        visibleMonthsInfo.firstOrNull { itemInfo ->
+            if (itemInfo.offset < 0) {
+                itemInfo.offset + itemInfo.size >= viewportSize
+            } else {
+                itemInfo.size - itemInfo.offset >= viewportSize
+            }
+        }?.month
+    }
 }
