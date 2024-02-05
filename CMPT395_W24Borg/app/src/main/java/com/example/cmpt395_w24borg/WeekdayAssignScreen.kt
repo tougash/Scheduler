@@ -11,6 +11,7 @@ import android.widget.Spinner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,12 +22,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,13 +39,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -132,7 +139,7 @@ private fun AssignInstructionCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Please assign employees by selecting from the dropdown fields.",
+            text = "Please assign staff by selecting from the dropdown fields.",
             fontSize = 18.sp
         )
     }
@@ -163,34 +170,68 @@ private fun OpenTitleCard() {
 // this holds the dropdown to assign the first staff member
 private fun DropdownForStaff1(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-    // adapter connects data to spinner
-    val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
-    val spinner = Spinner(context)
-    spinner.adapter = adapter
-    // below is for formatting and may be changed depending on how it looks with data
-    val params = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-    )
-    params.gravity = Gravity.CENTER
-    spinner.layoutParams = params
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+
+    Box( // container
+    ) {
+        Text("Select Staff 1: ${staff[selectedIndex]}")
+        IconButton(
+            onClick = { expanded = true } // when dropdown is clicked, expand list
+        ) {
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            for (index in staff.indices) {
+                ClickableText(
+                    text = AnnotatedString(staff[index]),
+                    onClick = {
+                        selectedIndex = index
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable
 // this holds the dropdown to assign the second staff member
 private fun DropdownForStaff2(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-    // adapter connects data to spinner
-    val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
-    val spinner = Spinner(context)
-    spinner.adapter = adapter
-    // below is for formatting and may be changed depending on how it looks with data
-    val params = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-    )
-    params.gravity = Gravity.CENTER // puts the spinner in the center
-    spinner.layoutParams = params
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+
+    Box( // container
+    ) {
+        Text("Select Staff 2: ${staff[selectedIndex]}")
+        IconButton(
+            onClick = { expanded = true } // when dropdown is clicked, expand list
+        ) {
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            for (index in staff.indices) {
+                ClickableText(
+                    text = AnnotatedString(staff[index]),
+                    onClick = {
+                        selectedIndex = index
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -218,32 +259,66 @@ private fun CloseTitleCard() {
 // this holds the dropdown to assign the first staff member
 private fun DropdownForStaff3(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-    // adapter connects data to spinner
-    val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
-    val spinner = Spinner(context)
-    spinner.adapter = adapter
-    // below is for formatting and may be changed depending on how it looks with data
-    val params = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-    )
-    params.gravity = Gravity.CENTER
-    spinner.layoutParams = params
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+
+    Box( // container
+    ) {
+        Text("Select Staff 3: ${staff[selectedIndex]}")
+        IconButton(
+            onClick = { expanded = true } // when dropdown is clicked, expand list
+        ) {
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            for (index in staff.indices) {
+                ClickableText(
+                    text = AnnotatedString(staff[index]),
+                    onClick = {
+                        selectedIndex = index
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable
 // this holds the dropdown to assign the second staff member
 private fun DropdownForStaff4(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-    // adapter connects data to spinner
-    val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
-    val spinner = Spinner(context)
-    spinner.adapter = adapter
-    // below is for formatting and may be changed depending on how it looks with data
-    val params = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-    )
-    params.gravity = Gravity.CENTER // puts the spinner in the center
-    spinner.layoutParams = params
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+
+    Box( // container
+    ) {
+        Text("Select Staff 4: ${staff[selectedIndex]}")
+        IconButton(
+            onClick = { expanded = true } // when dropdown is clicked, expand list
+        ) {
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            for (index in staff.indices) {
+                ClickableText(
+                    text = AnnotatedString(staff[index]),
+                    onClick = {
+                        selectedIndex = index
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
