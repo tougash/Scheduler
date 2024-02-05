@@ -96,10 +96,10 @@ fun WeekendAssignScreen(
                 AssignInstructionCard()
             }
             item {
-                DropdownForStaff1(context)
+                DropdownForStaff1(context, dayName)
             }
             item {
-                DropdownForStaff2(context)
+                DropdownForStaff2(context, dayName)
             }
         }
     }
@@ -128,8 +128,34 @@ private fun AssignInstructionCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context) {
-    val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
+private fun DropdownForStaff1(context: Context, dayName: String) {
+    //val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
+    // Store column name based on day of the week
+    val colName = when(dayName) {
+        "SATURDAY" -> DatabaseHelper.COLUMN_SAT
+        "SUNDAY" -> DatabaseHelper.COLUMN_SUN
+        else -> null
+    }
+
+    // Get staff members available for that day
+    var staff = ArrayList<String>()
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForStaff: Cursor = db.rawQuery(
+        "SELECT * FROM ${DatabaseHelper.TABLE_AVAILABILITY_DAYS} WHERE $colName ='yes'", null
+    )
+
+    if(cursorForStaff.moveToFirst())
+    {
+        do { // For each row of results
+            val idColIndex = cursorForStaff.getColumnIndex(DatabaseHelper.COLUMN_ID)
+            val foundStaffMember = dbHelper.getStaffMemberById(cursorForStaff.getInt(idColIndex))
+
+            val displayText = "${foundStaffMember?.fName} \"${foundStaffMember?.pName}\" ${foundStaffMember?.lName} (${foundStaffMember?.training})"
+            staff.add(displayText)
+        } while (cursorForStaff.moveToNext()) // Moves cursor to next row
+    }
+
     // adapter connects data to spinner
     val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
     val spinner = Spinner(context)
@@ -145,8 +171,10 @@ private fun DropdownForStaff1(context: Context) {
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context) {
+private fun DropdownForStaff2(context: Context, dayName: String) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
+    // TODO: for mikayla - get employee list dynamically based on first choice
+
     // adapter connects data to spinner
     val adapter = ArrayAdapter(context, R.layout.simple_spinner_dropdown_item, staff)
     val spinner = Spinner(context)

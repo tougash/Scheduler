@@ -234,4 +234,10 @@ class DatabaseHelper(context: Context) :
         db.close()
         return staffList
     }
+
+    fun getStaffMemberById(staffId: Int): StaffMember? {
+        var staffList = ArrayList<StaffMember>()
+        staffList = this.readStaffTable()!!
+        return staffList.find { it.id == staffId }
+    }
 }

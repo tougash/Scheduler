@@ -150,7 +150,7 @@ private fun EmployeeCard(
 
         {
             Text(
-                text = "${staffMemberToShow.fName} (${staffMemberToShow.pName}) ${staffMemberToShow.lName}",
+                text = "${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}",
                 fontSize = 21.sp,
                 modifier = Modifier
                     .padding(16.dp),
