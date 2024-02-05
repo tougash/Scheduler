@@ -211,7 +211,7 @@ private fun DropdownForStaff2(context: Context) {
 
     Box( // container
     ) {
-        Text("Select Staff 1: ${staff[selectedIndex]}")
+        Text("Select Staff 2: ${staff[selectedIndex]}")
         IconButton(
             onClick = { expanded = true } // when dropdown is clicked, expand list
         ) {
@@ -266,7 +266,7 @@ private fun DropdownForStaff3(context: Context) {
 
     Box( // container
     ) {
-        Text("Select Staff 1: ${staff[selectedIndex]}")
+        Text("Select Staff 3: ${staff[selectedIndex]}")
         IconButton(
             onClick = { expanded = true } // when dropdown is clicked, expand list
         ) {
@@ -300,7 +300,7 @@ private fun DropdownForStaff4(context: Context) {
 
     Box( // container
     ) {
-        Text("Select Staff 1: ${staff[selectedIndex]}")
+        Text("Select Staff 4: ${staff[selectedIndex]}")
         IconButton(
             onClick = { expanded = true } // when dropdown is clicked, expand list
         ) {

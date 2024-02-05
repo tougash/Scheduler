@@ -206,7 +206,7 @@ private fun DropdownForStaff2(context: Context, dayName: String) {
 
     Box( // container
     ) {
-        Text("Select Staff 1: ${staff[selectedIndex]}")
+        Text("Select Staff 2: ${staff[selectedIndex]}")
         IconButton(
             onClick = { expanded = true } // when dropdown is clicked, expand list
         ) {
