@@ -139,7 +139,7 @@ private fun AssignInstructionCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Please assign employees by selecting from the dropdown fields.",
+            text = "Please assign staff by selecting from the dropdown fields.",
             fontSize = 18.sp
         )
     }
