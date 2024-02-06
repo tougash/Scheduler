@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
@@ -31,6 +33,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,7 +142,7 @@ private fun AssignInstructionCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Please assign staff by selecting from the dropdown fields.",
+            text = "Please assign staff to shifts by selecting from the dropdown menus. The staff member's training is indicated in the brackets after their name.",
             fontSize = 18.sp
         )
     }
@@ -160,7 +163,7 @@ private fun OpenTitleCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Open",
+            text = "Opening Shift",
             fontSize = 18.sp
         )
     }
@@ -176,11 +179,20 @@ private fun DropdownForStaff1(context: Context) {
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
 
     Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text("Select Staff 1: ${staff[selectedIndex]}")
-        IconButton(
-            onClick = { expanded = true } // when dropdown is clicked, expand list
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
         ) {
+            Text("Staff 1: ${staff[selectedIndex]}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -188,8 +200,8 @@ private fun DropdownForStaff1(context: Context) {
             onDismissRequest = { expanded = false }
         ) {
             for (index in staff.indices) {
-                ClickableText(
-                    text = AnnotatedString(staff[index]),
+                DropdownMenuItem(
+                    text = { Text(text = staff[index]) },
                     onClick = {
                         selectedIndex = index
                         expanded = false
@@ -210,11 +222,20 @@ private fun DropdownForStaff2(context: Context) {
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
 
     Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text("Select Staff 2: ${staff[selectedIndex]}")
-        IconButton(
-            onClick = { expanded = true } // when dropdown is clicked, expand list
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
         ) {
+            Text("Staff 2: ${staff[selectedIndex]}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -222,8 +243,8 @@ private fun DropdownForStaff2(context: Context) {
             onDismissRequest = { expanded = false }
         ) {
             for (index in staff.indices) {
-                ClickableText(
-                    text = AnnotatedString(staff[index]),
+                DropdownMenuItem(
+                    text = { Text(text = staff[index]) },
                     onClick = {
                         selectedIndex = index
                         expanded = false
@@ -249,14 +270,14 @@ private fun CloseTitleCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Close",
+            text = "Closing Shift",
             fontSize = 18.sp
         )
     }
 }
 
 @Composable
-// this holds the dropdown to assign the first staff member
+// this holds the dropdown to assign the third staff member
 private fun DropdownForStaff3(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
 
@@ -265,11 +286,20 @@ private fun DropdownForStaff3(context: Context) {
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
 
     Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text("Select Staff 3: ${staff[selectedIndex]}")
-        IconButton(
-            onClick = { expanded = true } // when dropdown is clicked, expand list
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
         ) {
+            Text("Staff 3: ${staff[selectedIndex]}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -277,8 +307,8 @@ private fun DropdownForStaff3(context: Context) {
             onDismissRequest = { expanded = false }
         ) {
             for (index in staff.indices) {
-                ClickableText(
-                    text = AnnotatedString(staff[index]),
+                DropdownMenuItem(
+                    text = { Text(text = staff[index]) },
                     onClick = {
                         selectedIndex = index
                         expanded = false
@@ -290,7 +320,7 @@ private fun DropdownForStaff3(context: Context) {
 }
 
 @Composable
-// this holds the dropdown to assign the second staff member
+// this holds the dropdown to assign the fourth staff member
 private fun DropdownForStaff4(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
 
@@ -299,11 +329,20 @@ private fun DropdownForStaff4(context: Context) {
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
 
     Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Text("Select Staff 4: ${staff[selectedIndex]}")
-        IconButton(
-            onClick = { expanded = true } // when dropdown is clicked, expand list
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
         ) {
+            Text("Staff 4: ${staff[selectedIndex]}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -311,8 +350,8 @@ private fun DropdownForStaff4(context: Context) {
             onDismissRequest = { expanded = false }
         ) {
             for (index in staff.indices) {
-                ClickableText(
-                    text = AnnotatedString(staff[index]),
+                DropdownMenuItem(
+                    text = { Text(text = staff[index]) },
                     onClick = {
                         selectedIndex = index
                         expanded = false

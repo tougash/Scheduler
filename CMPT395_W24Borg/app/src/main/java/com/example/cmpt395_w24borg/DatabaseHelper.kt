@@ -206,7 +206,7 @@ class DatabaseHelper(context: Context) :
         if (cursorForStaff.moveToFirst()) {
             do {
                 val trainingString = cursorForStaff.getString(trainingColIndex)
-                val trainingEnum: Training = when (trainingString.uppercase()) {
+                val trainingEnum: Training = when (trainingString) {
                     "none" -> Training.NONE
                     "opening" -> Training.OPENING
                     "closing" -> Training.CLOSING
