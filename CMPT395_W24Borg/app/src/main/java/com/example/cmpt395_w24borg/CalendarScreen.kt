@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material.MaterialTheme.colors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -95,7 +96,7 @@ fun CalendarScreen(navController: NavController) {
             BottomAppBar(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier
-                    .height(70.dp)
+                    .height(55.dp)
             ) {
                 BottomNavigation(
                     backgroundColor = Color.Transparent,
@@ -163,6 +164,7 @@ fun CalendarScreen(navController: NavController) {
             val coroutineScope = rememberCoroutineScope()
             val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
             var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+            val selection by remember { mutableStateOf<CalendarDay?>(null) }
 
             // displays the current Month and Year and allows the user to change months
             SimpleCalendarTitle(
@@ -179,17 +181,16 @@ fun CalendarScreen(navController: NavController) {
                     }
                 },
             )
-
             HorizontalCalendar(
                 state = state,
                 dayContent = {
                     day -> Day(
                         day = day,
-                        isSelected = day.date == selectedDate,
+                        isSelected = selection == day,
                         onClickedDay = { clickedDate ->
-                        selectedDate = clickedDate
+                        selectedDate = clickedDate.date
                         // Go to WeekdayAssignScreen with the selected date when a day is clicked
-                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.toString()}")
+                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.date.toString()}")
                         }
                     ) },
                 monthHeader = {
@@ -213,23 +214,33 @@ fun CalendarScreen(navController: NavController) {
 @Composable
 fun Day(
     day: CalendarDay,
-    isSelected: Boolean,
-    onClickedDay: (LocalDate) -> Unit
+    isSelected: Boolean = false,
+    onClickedDay: (CalendarDay) -> Unit
 ) {
+    // list of staff assigned to opening and closing for the day
+    val assignedStaffOpen = listOf("1","2")
+    val assignedStaffClose = listOf("1","2")
+    val assignedTotal = assignedStaffOpen.size + assignedStaffClose.size
+
+    var isWeekday = true
+    var isWeekend = false
+
     Box(
         modifier = Modifier
-            .aspectRatio(1f) // This is important for square sizing!
+            .aspectRatio(0.9f) // This is important for square sizing!
             .height(70.dp)
-            .padding(3.dp)
+            .padding(0.dp)
             .border(
-                width = if (isSelected) 1.dp else 0.dp,
-                color = if (isSelected) Color.Black else Color.Transparent
+                width = if (isSelected) 2.dp else 0.dp,
+                color = if (isSelected) Color.White else Color(0xFF625b71)
             )
-            .background(color = if (isSelected) Color.Unspecified else Color.Transparent)
+            .background(color =
+            if (assignedTotal < 4 && isWeekday) Color(0xFFF29191) // day becomes red when there are less than 4 employees assigned on a weekday
+            else Color.Transparent
+            )
             .clickable(
                 enabled = day.position == DayPosition.MonthDate,
-                //showRipple = !isSelected,
-                onClick = { onClickedDay(day.date) },
+                onClick = { onClickedDay(day) },
             ),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -237,6 +248,7 @@ fun Day(
             DayPosition.MonthDate -> if (isSelected) Color.Black else Color.Unspecified
             DayPosition.InDate, DayPosition.OutDate -> Color.Gray
         }
+
         Text(
             text = day.date.dayOfMonth.toString(),
             color = textColor,
@@ -244,7 +256,35 @@ fun Day(
             modifier = Modifier
                 .padding(top = 3.dp)
                 .align(Alignment.TopCenter)
-            )
+        )
+
+        if ((day.position != DayPosition.OutDate) && (day.position != DayPosition.InDate)) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (staff in assignedStaffOpen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(4.dp)
+                            .background(Color(0xFFFFCC80)),
+                    )
+                }
+                for (staff in assignedStaffClose) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(4.dp)
+                            .background(Color(0xFF6650a4)),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -262,19 +302,6 @@ fun DaysOfWeekTitle(daysOfWeek: List<DayOfWeek>) {
         }
     }
 }
-
-/*@Composable*/
-/*
-fun MonthHeader(currentMonth: YearMonth, currentYear: Year) {
-    Text(
-        text = currentMonth.month.toString() + " " + currentYear.toString(),
-        modifier = Modifier
-            .padding(vertical = 10.dp),
-        textAlign = TextAlign.Center,
-        fontWeight = FontWeight.Medium
-    )
-}
-*/
 
 @Composable
 fun SimpleCalendarTitle(
