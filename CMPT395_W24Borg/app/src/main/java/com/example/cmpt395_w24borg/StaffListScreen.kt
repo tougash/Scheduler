@@ -65,7 +65,7 @@ fun StaffListScreen(
             BottomAppBar(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier
-                    .height(70.dp)
+                    .height(55.dp)
             ) {
                 BottomNavigation(
                     backgroundColor = Color.Transparent,
