@@ -1,26 +1,13 @@
 package com.example.cmpt395_w24borg
 
-import android.R
 import android.content.Context
-import android.database.Cursor
-import android.view.Gravity
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.LinearLayout
-import android.widget.Spinner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
@@ -29,7 +16,6 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,18 +29,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
-import com.example.cmpt395_w24borg.objects.Training
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +47,9 @@ fun WeekdayAssignScreen(
     navController: NavController)
 {
     val context = LocalContext.current
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val staffList = dbHelper.readStaffTable()
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -106,19 +92,19 @@ fun WeekdayAssignScreen(
                 OpenTitleCard()
             }
             item {
-                DropdownForStaff1(context)
+                DropdownForStaff1(context, staffList)
             }
             item {
-                DropdownForStaff2(context)
+                DropdownForStaff2(context, staffList)
             }
             item {
                 CloseTitleCard()
             }
             item {
-                DropdownForStaff3(context)
+                DropdownForStaff3(context, staffList)
             }
             item {
-                DropdownForStaff4(context)
+                DropdownForStaff4(context, staffList)
             }
         }
     }
@@ -168,8 +154,13 @@ private fun OpenTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context) {
-    val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
+private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>?) {
+    val staff = ArrayList<String>() // replace with staff
+    staff.add("")
+    for (s:StaffMember in staffList!!)
+    {
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+    }
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -202,9 +193,13 @@ private fun DropdownForStaff1(context: Context) {
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context) {
-    val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-
+private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>?) {
+    val staff = ArrayList<String>() // replace with staff
+    staff.add("")
+    for (s:StaffMember in staffList!!)
+    {
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+    }
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
@@ -230,6 +225,7 @@ private fun DropdownForStaff2(context: Context) {
                     }
                 )
             }
+
         }
     }
 }
@@ -257,9 +253,13 @@ private fun CloseTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff3(context: Context) {
-    val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-
+private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>?) {
+    val staff = ArrayList<String>() // replace with staff
+    staff.add("")
+    for (s:StaffMember in staffList!!)
+    {
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+    }
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
@@ -291,9 +291,13 @@ private fun DropdownForStaff3(context: Context) {
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff4(context: Context) {
-    val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-
+private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>?) {
+    val staff = ArrayList<String>() // replace with staff
+    staff.add("")
+    for (s:StaffMember in staffList!!)
+    {
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+    }
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
