@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,10 +89,12 @@ fun WeekendAssignScreen(
                     titleContentColor = MaterialTheme.colorScheme.primary,
                 ),
                 title = {
-                    Text(
-                        text = "$calendarDate $dayName",
-                        fontSize = 25.sp
-                    )
+                    FormatDateForDisplay(calendarDate)?.let {
+                        Text(
+                            text = it,
+                            fontSize = 25.sp
+                        )
+                    }
                 }
             )
         }
@@ -116,6 +121,14 @@ fun WeekendAssignScreen(
             }
         }
     }
+}
+
+private fun FormatDateForDisplay(calendarDate: String): String? {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
+    val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
+
+    val date = inputFormat.parse(calendarDate)
+    return date?.let { outputFormat.format(it) }
 }
 
 @Composable
