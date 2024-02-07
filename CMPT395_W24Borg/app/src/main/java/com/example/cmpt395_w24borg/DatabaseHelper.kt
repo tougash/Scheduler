@@ -14,7 +14,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 6
+        const val DATABASE_VERSION = 12
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -120,6 +120,16 @@ class DatabaseHelper(context: Context) :
         insertAvailabilityDay(db, 7, "yes", "no", "yes", "yes", "no", "yes", "no", "no", "no", "yes", "no", "yes")
         insertAvailabilityDay(db, 8, "yes", "no", "yes", "no", "yes", "no", "no", "yes", "yes", "yes", "yes", "yes")
         insertAvailabilityDay(db, 9, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
+
+        // adds shifts on a weekday and a weekend
+        insertShift(db, 1,"2024-02-08","open")
+        insertShift(db, 6,"2024-02-08","open")
+        insertShift(db, 3, "2024-02-08", "close")
+        insertShift(db, 8, "2024-02-08", "close")
+        insertShift(db, 7, "2024-02-10", "full")
+        insertShift(db, 9, "2024-02-10", "full")
+        insertShift(db, 1, "2024-02-11", "full")
+
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
