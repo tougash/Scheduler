@@ -228,7 +228,7 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
 
     val filteredStaff = when(selectedStaff1?.training) {
         Training.OPENING -> staffList.filter { it.training == Training.CLOSING && (it.availability).contains(shift) }
-        Training.CLOSING -> staffList.filter { it.training != Training.OPENING && (it.availability).contains(shift) }
+        Training.CLOSING -> staffList.filter { it.training == Training.OPENING && (it.availability).contains(shift) }
         else -> staffList.filter { (it.availability).contains(shift) }
     }
 
