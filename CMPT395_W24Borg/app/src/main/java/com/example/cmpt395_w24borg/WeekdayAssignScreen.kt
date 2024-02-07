@@ -11,13 +11,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -47,13 +46,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeekdayAssignScreen(
     calendarDate: String,
     dayName: String,
-    navController: NavController)
+    navController: NavController,
+    staffList: List<StaffMember>
+)
 {
     val context = LocalContext.current
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
@@ -78,10 +81,12 @@ fun WeekdayAssignScreen(
                     titleContentColor = MaterialTheme.colorScheme.primary,
                 ),
                 title = {
-                    Text(
-                        text = "$calendarDate $dayName",
-                        fontSize = 25.sp
-                    )
+                    FormatDateForDisplay(calendarDate)?.let {
+                        Text(
+                            text = it,
+                            fontSize = 25.sp
+                        )
+                    }
                 }
             )
         }
@@ -117,6 +122,14 @@ fun WeekdayAssignScreen(
             }
         }
     }
+}
+
+private fun FormatDateForDisplay(calendarDate: String): String? {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
+    val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
+
+    val date = inputFormat.parse(calendarDate)
+    return date?.let { outputFormat.format(it) }
 }
 
 @Composable
