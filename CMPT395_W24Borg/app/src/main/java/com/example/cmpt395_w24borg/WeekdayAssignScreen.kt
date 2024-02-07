@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,10 +74,12 @@ fun WeekdayAssignScreen(
                     titleContentColor = MaterialTheme.colorScheme.primary,
                 ),
                 title = {
-                    Text(
-                        text = "$calendarDate $dayName",
-                        fontSize = 25.sp
-                    )
+                    FormatDateForDisplay(calendarDate)?.let {
+                        Text(
+                            text = it,
+                            fontSize = 25.sp
+                        )
+                    }
                 }
             )
         }
@@ -111,6 +115,14 @@ fun WeekdayAssignScreen(
             }
         }
     }
+}
+
+private fun FormatDateForDisplay(calendarDate: String): String? {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
+    val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
+
+    val date = inputFormat.parse(calendarDate)
+    return date?.let { outputFormat.format(it) }
 }
 
 @Composable
@@ -157,7 +169,7 @@ private fun OpenTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-fun DropdownForStaff1(context: Context) {
+private fun DropdownForStaff1(context: Context) {
     val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
 
     // DropdownMenu
