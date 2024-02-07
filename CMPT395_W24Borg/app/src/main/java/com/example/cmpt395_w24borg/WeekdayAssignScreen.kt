@@ -168,7 +168,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>?) {
     staff.add("")
     for (s:StaffMember in staffList!!)
     {
-        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName + " (" + s.training + ")")
     }
 
     // DropdownMenu
@@ -216,7 +216,7 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>?) {
     staff.add("")
     for (s:StaffMember in staffList!!)
     {
-        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName + " (" + s.training + ")")
     }
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -285,7 +285,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>?) {
     staff.add("")
     for (s:StaffMember in staffList!!)
     {
-        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName + " (" + s.training + ")")
     }
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -332,7 +332,7 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>?) {
     staff.add("")
     for (s:StaffMember in staffList!!)
     {
-        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName)
+        staff.add(s.fName + " \"" + s.pName + " \" " + s.lName + " (" + s.training + ")")
     }
 
     // DropdownMenu
