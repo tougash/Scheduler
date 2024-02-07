@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.example.cmpt395_w24borg.objects.ShiftTimes
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 
@@ -217,7 +218,6 @@ class DatabaseHelper(context: Context) :
                 staffList.add(
                     StaffMember(
                         // Reads all columns and gets all details
-
                         cursorForStaff.getString(firstNameColIndex),
                         cursorForStaff.getString(lastNameColIndex),
                         cursorForStaff.getString(preferredNameColIndex),
@@ -228,6 +228,7 @@ class DatabaseHelper(context: Context) :
                         cursorForStaff.getString(statusColIndex)
                     )
                 )
+                setAvailability(cursorForStaff.getInt(idColIndex), staffList)
             } while (cursorForStaff.moveToNext()) // Moves cursor to next row
         }
         cursorForStaff.close()
@@ -235,9 +236,67 @@ class DatabaseHelper(context: Context) :
         return staffList
     }
 
-    fun getStaffMemberById(staffId: Int): StaffMember? {
-        var staffList = ArrayList<StaffMember>()
-        staffList = this.readStaffTable()!!
-        return staffList.find { it.id == staffId }
+    // Add staff member object availability
+    fun setAvailability(staffId: Int, staffList: ArrayList<StaffMember>) {
+        val db = this.readableDatabase
+        val cursorForAvailability: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_AVAILABILITY_DAYS} WHERE ${DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID}='$staffId'", null)
+
+        if (cursorForAvailability.moveToFirst()) {
+            // Get database column indices
+            val sunColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_SUN)
+            val mOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_M_OPEN)
+            val mCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_M_CLOSE)
+            val tueOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_T_OPEN)
+            val tueCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_T_CLOSE)
+            val wOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_W_OPEN)
+            val wCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_W_CLOSE)
+            val thuOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TH_OPEN)
+            val thuCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TH_CLOSE)
+            val fOpenColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_F_OPEN)
+            val fCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_F_CLOSE)
+            val satColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_SAT)
+
+            val staffMemberToSet: StaffMember? = staffList.find { it.id == staffId }
+            if (staffMemberToSet != null) {
+                if (cursorForAvailability.getString(sunColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.SUN)
+                }
+                if (cursorForAvailability.getString(mOpenColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.M_OPEN)
+                }
+                if (cursorForAvailability.getString(mCloseColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.M_CLOSE)
+                }
+                if (cursorForAvailability.getString(tueOpenColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.T_OPEN)
+                }
+                if (cursorForAvailability.getString(tueCloseColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.T_CLOSE)
+                }
+                if (cursorForAvailability.getString(wOpenColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.W_OPEN)
+                }
+                if (cursorForAvailability.getString(wCloseColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.W_CLOSE)
+                }
+                if (cursorForAvailability.getString(thuOpenColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.TH_OPEN)
+                }
+                if (cursorForAvailability.getString(thuCloseColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.TH_CLOSE)
+                }
+                if (cursorForAvailability.getString(fOpenColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.F_OPEN)
+                }
+                if (cursorForAvailability.getString(fCloseColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.F_CLOSE)
+                }
+                if (cursorForAvailability.getString(satColIndex) == "yes") {
+                    staffMemberToSet.addAvailability(ShiftTimes.SAT)
+                }
+            }
+        }
+        cursorForAvailability.close()
+        db.close()
     }
 }
