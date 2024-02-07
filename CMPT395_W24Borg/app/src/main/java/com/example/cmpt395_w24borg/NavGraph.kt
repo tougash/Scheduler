@@ -7,7 +7,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.cmpt395_w24borg.objects.StaffMember
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -61,9 +60,9 @@ fun NavGraphSetup(
 
                 // Take user to the appropriate assign screen
                 if (isWeekday) {
-                    WeekdayAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController)
+                    WeekdayAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController, staffList)
                 } else {
-                    WeekendAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController)
+                    WeekendAssignScreen(calendarDate = calendarDate, selectedLocalDate.dayOfWeek.name, navController = navController, staffList)
                 }
             }
         }

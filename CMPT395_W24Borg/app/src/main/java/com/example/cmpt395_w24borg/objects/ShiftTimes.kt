@@ -1,7 +1,7 @@
 package com.example.cmpt395_w24borg.objects
 
 enum class ShiftTimes {
-    MON_OPEN, MON_CLOSE, TUES_OPEN, TUES_CLOSE,
-    WED_OPEN, WED_CLOSE, THURS_OPEN, THURS_CLOSE,
-    FRI_OPEN, FRI_CLOSE, SAT, SUN
+    M_OPEN, M_CLOSE, T_OPEN, T_CLOSE,
+    W_OPEN, W_CLOSE, TH_OPEN, TH_CLOSE,
+    F_OPEN, F_CLOSE, SAT, SUN
 }

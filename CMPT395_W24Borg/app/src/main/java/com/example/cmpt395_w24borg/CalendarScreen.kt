@@ -1,5 +1,7 @@
 package com.example.cmpt395_w24borg
 
+import android.content.Context
+import android.database.Cursor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,14 +20,11 @@ import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -66,7 +66,6 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
-import java.time.Year
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
@@ -75,6 +74,7 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(navController: NavController) {
 
+    val context = LocalContext.current
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -95,7 +95,7 @@ fun CalendarScreen(navController: NavController) {
             BottomAppBar(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier
-                    .height(70.dp)
+                    .height(55.dp)
             ) {
                 BottomNavigation(
                     backgroundColor = Color.Transparent,
@@ -148,12 +148,10 @@ fun CalendarScreen(navController: NavController) {
                 .fillMaxSize()
         ) {
             val currentMonth = remember { YearMonth.now() }
-            //val currentYear = remember { Year.now() }
             val startMonth = remember { currentMonth.minusMonths(100) }
             val endMonth = remember { currentMonth.plusMonths(100) }
             val daysOfWeek = remember { daysOfWeek(firstDayOfWeek = DayOfWeek.SUNDAY) }
 
-            /*    val firstDayOfWeek = remember { firstDayOfWeekFromLocale() }*/
             val state = rememberCalendarState(
                 startMonth = startMonth,
                 endMonth = endMonth,
@@ -163,6 +161,9 @@ fun CalendarScreen(navController: NavController) {
             val coroutineScope = rememberCoroutineScope()
             val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
             var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+            val selection by remember { mutableStateOf<CalendarDay?>(null) }
+
+            var assignedShifts = GetAssignedShifts(context)
 
             // displays the current Month and Year and allows the user to change months
             SimpleCalendarTitle(
@@ -179,17 +180,17 @@ fun CalendarScreen(navController: NavController) {
                     }
                 },
             )
-
             HorizontalCalendar(
                 state = state,
                 dayContent = {
                     day -> Day(
                         day = day,
-                        isSelected = day.date == selectedDate,
+                        isSelected = selection == day,
+                        assignedShifts,
                         onClickedDay = { clickedDate ->
-                        selectedDate = clickedDate
+                        selectedDate = clickedDate.date
                         // Go to WeekdayAssignScreen with the selected date when a day is clicked
-                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.toString()}")
+                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.date}")
                         }
                     ) },
                 monthHeader = {
@@ -213,30 +214,49 @@ fun CalendarScreen(navController: NavController) {
 @Composable
 fun Day(
     day: CalendarDay,
-    isSelected: Boolean,
-    onClickedDay: (LocalDate) -> Unit
+    isSelected: Boolean = false,
+    assignedShifts: Map<LocalDate, List <Pair<Int, String>>>,
+    onClickedDay: (CalendarDay) -> Unit
 ) {
+    val shiftsForDay = assignedShifts[day.date] ?: emptyList()
+    val assignedStaffOpen = shiftsForDay.filter { it.second == "open" }.map { it.first }
+    val assignedStaffClose = shiftsForDay.filter { it.second == "close" }.map { it.first }
+    val assignedStaffWknd = shiftsForDay.filter { it.second == "full"}.map { it.first }
+
+    val assignedTotal = assignedStaffOpen.size + assignedStaffClose.size
+    val assignedTotalWknd = assignedStaffWknd.size
+
+    val isWeekday = day.date.dayOfWeek in DayOfWeek.MONDAY..DayOfWeek.FRIDAY
+    val isWeekend = day.date.dayOfWeek == DayOfWeek.SATURDAY || day.date.dayOfWeek == DayOfWeek.SUNDAY
+
     Box(
         modifier = Modifier
-            .aspectRatio(1f) // This is important for square sizing!
+            .aspectRatio(0.9f) // This is important for square sizing!
             .height(70.dp)
-            .padding(3.dp)
+            .padding(0.dp)
             .border(
-                width = if (isSelected) 1.dp else 0.dp,
-                color = if (isSelected) Color.Black else Color.Transparent
+                width = if (isSelected) 2.dp else 0.dp,
+                color = if (isSelected) Color.White else Color(0xFF625b71)
             )
-            .background(color = if (isSelected) Color.Unspecified else Color.Transparent)
+            .background(
+                color = if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
+                    || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)) {
+                    Color(0xFFF29191)
+                } else {
+                    if (day.position == DayPosition.MonthDate) Color.Transparent else Color.LightGray
+                }
+            )
             .clickable(
                 enabled = day.position == DayPosition.MonthDate,
-                //showRipple = !isSelected,
-                onClick = { onClickedDay(day.date) },
+                onClick = { onClickedDay(day) },
             ),
         contentAlignment = Alignment.TopCenter,
     ) {
         val textColor = when (day.position) {
             DayPosition.MonthDate -> if (isSelected) Color.Black else Color.Unspecified
-            DayPosition.InDate, DayPosition.OutDate -> Color.Gray
+            DayPosition.InDate, DayPosition.OutDate -> Color.DarkGray
         }
+
         Text(
             text = day.date.dayOfMonth.toString(),
             color = textColor,
@@ -244,8 +264,84 @@ fun Day(
             modifier = Modifier
                 .padding(top = 3.dp)
                 .align(Alignment.TopCenter)
-            )
+        )
+
+        if ((day.position != DayPosition.OutDate) && (day.position != DayPosition.InDate)) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (staff in assignedStaffOpen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(4.dp)
+                            .background(Color(0xFFFFCC80)),
+                    )
+                }
+                for (staff in assignedStaffClose) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(4.dp)
+                            .background(Color(0xFF6650a4)),
+                    )
+                }
+                for (staff in assignedStaffWknd) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .height(4.dp)
+                            .background(Color(0xFF7D5260)),
+                    )
+                }
+            }
+        }
     }
+}
+
+// retrieves the assigned shifts from the database
+fun GetAssignedShifts(context: Context): Map<LocalDate, List<Pair<Int, String>>> {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val shifts: MutableMap<LocalDate, MutableList<Pair<Int, String>>> = mutableMapOf()
+
+    val cursorForShifts: Cursor = db.rawQuery(
+        "SELECT ${DatabaseHelper.COLUMN_STAFF_ID}, ${DatabaseHelper.COLUMN_SHIFT_TIME}, ${DatabaseHelper.COLUMN_SHIFT_DATE} " +
+                "FROM ${DatabaseHelper.TABLE_SHIFTS}",
+        null
+    )
+
+    if (cursorForShifts.moveToFirst()) {
+        val columnIndexStaffId = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_STAFF_ID)
+        val columnIndexShiftTime = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_TIME)
+        val columnIndexShiftDate = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
+
+        while (!cursorForShifts.isAfterLast) {
+            val staffId = cursorForShifts.getInt(columnIndexStaffId)
+            val shiftTime = cursorForShifts.getString(columnIndexShiftTime)
+            val dateString = cursorForShifts.getString(columnIndexShiftDate)
+            val date = LocalDate.parse(dateString)
+
+            // adds the staff ID and shift time to the list for the current date
+            val pair = Pair(staffId, shiftTime)
+            val shiftList = shifts.getOrPut(date) { mutableListOf() }
+            shiftList.add(pair)
+
+            cursorForShifts.moveToNext()
+        }
+    } else {
+        println("No shifts")
+    }
+
+    cursorForShifts.close()
+
+    return shifts
 }
 
 @Composable
@@ -262,19 +358,6 @@ fun DaysOfWeekTitle(daysOfWeek: List<DayOfWeek>) {
         }
     }
 }
-
-/*@Composable*/
-/*
-fun MonthHeader(currentMonth: YearMonth, currentYear: Year) {
-    Text(
-        text = currentMonth.month.toString() + " " + currentYear.toString(),
-        modifier = Modifier
-            .padding(vertical = 10.dp),
-        textAlign = TextAlign.Center,
-        fontWeight = FontWeight.Medium
-    )
-}
-*/
 
 @Composable
 fun SimpleCalendarTitle(
