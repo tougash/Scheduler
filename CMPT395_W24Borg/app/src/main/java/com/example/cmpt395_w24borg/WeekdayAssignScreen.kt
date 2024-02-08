@@ -181,7 +181,7 @@ private fun OpenTitleCard() {
 private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, day:String, shiftMembers:IntArray) {
     val shift = when(day)
     {
-        "MONDAY" -> ShiftTimes.M_CLOSE
+        "MONDAY" -> ShiftTimes.M_OPEN
         "TUESDAY" -> ShiftTimes.T_OPEN
         "WEDNESDAY" -> ShiftTimes.W_OPEN
         "THURSDAY" -> ShiftTimes.TH_OPEN
@@ -246,7 +246,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
 private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, day: String, shiftMembers:IntArray) {
     val shift = when(day)
     {
-        "MONDAY" -> ShiftTimes.M_CLOSE
+        "MONDAY" -> ShiftTimes.M_OPEN
         "TUESDAY" -> ShiftTimes.T_OPEN
         "WEDNESDAY" -> ShiftTimes.W_OPEN
         "THURSDAY" -> ShiftTimes.TH_OPEN
