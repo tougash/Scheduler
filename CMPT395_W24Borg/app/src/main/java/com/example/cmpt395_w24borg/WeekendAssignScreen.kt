@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -121,16 +123,39 @@ fun WeekendAssignScreen(
                     staff -> selectedStaff2 = staff
                 }
             }
+            item {
+                Button(
+                    onClick = {
+                        println("1: {$selectedStaff1.id} 2: {$selectedStaff2.id}")
+                        if (selectedStaff1 != null && selectedStaff2 != null) {
+//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
+                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .padding(16.dp)
+//                        .align(Alignment.CenterHorizontally) // doesn't work
+//                        .align(Alignment.Center) // doesn't work
+                ) {
+                    Text(text = "Save")
+                }
+            }
         }
     }
+}
 
-
+private fun saveAssignedShift(selectedStaff1: StaffMember?, selectedStaff2: StaffMember?, calendarDate: String){
+//    val db = DatabaseHelper.writableDatabase
+//    insertShift(db, selectedStaff1.id ,calendarDate,"full")
+//    insertShift(db, selectedStaff2.id ,calendarDate,"full")
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
     val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
     val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
-
     val date = inputFormat.parse(calendarDate)
     return date?.let { outputFormat.format(it) }
 }
@@ -180,8 +205,6 @@ private fun FullTitleCard() {
 @Composable
 // this holds the dropdown to assign the first staff member
 private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, onSelectionChange: (StaffMember) -> Unit ) {
-    //val staff = arrayOf("Option 1", "Option 2", "Option 3") // replace with staff
-
     // Filter based on availability and training statuses
     var filteredStaff: List<StaffMember> = staffList.filter { it.training != Training.NONE && (it.availability).contains(shift) }
 
