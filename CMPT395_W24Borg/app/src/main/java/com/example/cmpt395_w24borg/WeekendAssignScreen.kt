@@ -1,7 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
-import android.widget.Toast
+import android.database.Cursor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -31,15 +31,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -47,6 +50,8 @@ import com.example.cmpt395_w24borg.objects.ShiftTimes
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
@@ -59,17 +64,27 @@ fun WeekendAssignScreen(
     staffList: List<StaffMember>
 )
 {
+    val context = LocalContext.current
+
     // Get shiftTimes based on day
-    val shift: ShiftTimes = when(dayName) {
+    val shiftDay: ShiftTimes = when(dayName) {
         "SATURDAY" -> ShiftTimes.SAT
         else -> ShiftTimes.SUN
     }
 
-    // Store selected staff members using state variables
+    // State for staff members already scheduled to work
+    var existingStaff by remember(calendarDate) { mutableStateOf<List<StaffMember>>(emptyList()) }
+    // Function to get staff members working on this day
+    LaunchedEffect(calendarDate) {
+        existingStaff = isStaffWorking(context, calendarDate, staffList)
+    }
+
+    // State variables representing staff
     var selectedStaff1 by remember { mutableStateOf<StaffMember?>(null) }
     var selectedStaff2 by remember { mutableStateOf<StaffMember?>(null) }
+    // Staff IDs assigned to the day will be stored here to ensure duplicate employees are not shown
+    var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
 
-    val context = LocalContext.current
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -114,48 +129,26 @@ fun WeekendAssignScreen(
                 FullTitleCard()
             }
             item {
-                DropdownForStaff1(context, shift, staffList) {
-                    staff -> selectedStaff1 = staff
+                DropdownForStaff1(context, shiftDay, staffList, existingStaff, shiftIDs) {
+                    selectedStaff1 = it
                 }
             }
             item {
-                DropdownForStaff2(context, shift, staffList, selectedStaff1) {
-                    staff -> selectedStaff2 = staff
-                }
-            }
-            item {
-                Button(
-                    onClick = {
-                        println("1: {$selectedStaff1.id} 2: {$selectedStaff2.id}")
-                        if (selectedStaff1 != null && selectedStaff2 != null) {
-//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
-                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .padding(16.dp)
-//                        .align(Alignment.CenterHorizontally) // doesn't work
-//                        .align(Alignment.Center) // doesn't work
-                ) {
-                    Text(text = "Save")
+                DropdownForStaff2(context, shiftDay, staffList, existingStaff, shiftIDs, selectedStaff1) {
+                    selectedStaff2 = it
                 }
             }
         }
     }
-}
-
-private fun saveAssignedShift(selectedStaff1: StaffMember?, selectedStaff2: StaffMember?, calendarDate: String){
-//    val db = DatabaseHelper.writableDatabase
-//    insertShift(db, selectedStaff1.id ,calendarDate,"full")
-//    insertShift(db, selectedStaff2.id ,calendarDate,"full")
+    // To access employees, go to screen, select both dropdowns and check logcat for output:
+    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
+    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
     val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
     val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
+
     val date = inputFormat.parse(calendarDate)
     return date?.let { outputFormat.format(it) }
 }
@@ -204,14 +197,20 @@ private fun FullTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, onSelectionChange: (StaffMember) -> Unit ) {
-    // Filter based on availability and training statuses
-    var filteredStaff: List<StaffMember> = staffList.filter { it.training != Training.NONE && (it.availability).contains(shift) }
-
+private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
+
+    // Filter based on availability and training statuses
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && it.training != Training.NONE && (it.availability).contains(shift) }
+
+    // Check if current scheduled employees is zero and staff members have already been scheduled
+    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty()) {
+        selected = existingStaff[0]
+        shiftIDs[0] = existingStaff[0].id
+    }
 
     Box( // container
         modifier = Modifier
@@ -227,29 +226,22 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 1: ${selected?.pName}")
+            Text(if (selected == null) "Select Staff 1" else "${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.fillMaxWidth()
         ) {
-            /*for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-
-                    }
-                )
-            }*/
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
                     onClick = {
                         selected = staff
                         expanded = false
+                        shiftIDs[0] = staff.id
+                        onSelectionChange(staff) // This saves the selection in the state (see brackets code in function call)
                     }
                 )
             }
@@ -259,19 +251,30 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember) -> Unit) {
-    // Filter based on availability and training statuses
-
-    val filteredStaff = when(selectedStaff1?.training) {
-        Training.OPENING -> staffList.filter { it.training == Training.CLOSING && (it.availability).contains(shift) }
-        Training.CLOSING -> staffList.filter { it.training == Training.OPENING && (it.availability).contains(shift) }
-        else -> staffList.filter { (it.availability).contains(shift) }
-    }
-
+private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
+
+    // Check if staff members have already been scheduled
+    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty() && existingStaff.size > 1) {
+        selected = existingStaff[1]
+        shiftIDs[1] = existingStaff[1].id
+    }
+
+    // Filter based on availability and training statuses
+    val filteredStaff = when(selectedStaff1?.training) {
+        Training.OPENING -> staffList.filter {
+            it.id !in shiftIDs && it.training == Training.CLOSING && (it.availability).contains(shift)
+        }
+        Training.CLOSING -> staffList.filter {
+            it.id !in shiftIDs && (it.training == Training.OPENING) && (it.availability).contains(shift)
+        }
+        else -> staffList.filter {
+            it.id !in shiftIDs && (it.availability).contains(shift)
+        }
+    }
 
     Box( // container
         modifier = Modifier
@@ -287,32 +290,56 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 2: ${selected?.pName}")
+            Text(if (selected == null) "Select Staff 2" else "${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            /*for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-                    }
-                )
-            }*/
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
                     onClick = {
                         selected = staff
                         expanded = false
-
+                        shiftIDs[1] = staff.id
+                        onSelectionChange(staff) // This saves the selection in the state (see brackets code in function call)
                     }
                 )
             }
         }
     }
+}
+
+// This function checks if shifts are scheduled for this date already and adds the staff members already working
+fun isStaffWorking (context: Context, calendarDate: String, staffList: List<StaffMember>): ArrayList<StaffMember> {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS}", null)
+    val existingStaff: ArrayList<StaffMember> = ArrayList()
+
+    // Get column index values
+    val idColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_STAFF_ID)
+    val dateColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
+
+    // Use the cursor to add data to the array list
+    if (cursorForShifts.moveToFirst()) {
+        do {
+            val staffId = cursorForShifts.getInt(idColIndex)
+            val dateValue = cursorForShifts.getString(dateColIndex)
+            val formattedDate = LocalDate.parse(dateValue, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+
+            // If a shift exists for this day, add the staff member who is working
+            if (formattedDate.toString() == calendarDate) {
+                val staffMemberToAdd: StaffMember? = staffList.find { it.id == staffId }
+                if (staffMemberToAdd != null) {
+                    existingStaff.add(staffMemberToAdd)
+                }
+            }
+        } while (cursorForShifts.moveToNext()) // Moves cursor to next row
+    }
+    cursorForShifts.close()
+    db.close()
+    return existingStaff
 }
