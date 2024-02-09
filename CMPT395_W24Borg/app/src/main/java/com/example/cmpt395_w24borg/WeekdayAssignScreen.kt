@@ -1,12 +1,14 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.Button
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -74,13 +78,13 @@ fun WeekdayAssignScreen(
                         Icon(
                             Icons.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.tertiary,
                 ),
                 title = {
                     FormatDateForDisplay(calendarDate)?.let {
@@ -99,7 +103,8 @@ fun WeekdayAssignScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(3.dp),
-            contentPadding = PaddingValues(vertical = 1.dp)
+            contentPadding = PaddingValues(vertical = 1.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
                 AssignInstructionCard()
@@ -122,6 +127,30 @@ fun WeekdayAssignScreen(
             item {
                 DropdownForStaff4(context, staffList, dayName, closingShift)
             }
+            item {
+                Button(
+                    onClick = {
+                        if (openingShift[0] != 0 && openingShift[1] != 0 && closingShift[0] != 0 && closingShift[1] != 0) {
+//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
+                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .padding(16.dp),
+                    shape = RectangleShape,
+                    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
+//                        .align(Alignment.CenterHorizontally) // doesn't work
+//                        .align(Alignment.Center) // doesn't work
+                ) {
+                    Text(
+                        text = "Save",
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+            }
         }
     }
 }
@@ -139,18 +168,19 @@ private fun FormatDateForDisplay(calendarDate: String): String? {
 private fun AssignInstructionCard() {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         modifier = Modifier
             .padding(bottom = 1.dp)
-            .fillMaxWidth(),
-        shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.LightGray)
+            .fillMaxWidth()
+            .border(width = 2.dp, color = MaterialTheme.colorScheme.primary),
+        shape = RectangleShape
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "Please assign staff to shifts by selecting from the dropdown menus. The staff member's training is indicated in the brackets after their name.",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.tertiary
         )
     }
 }
@@ -165,13 +195,13 @@ private fun OpenTitleCard() {
         modifier = Modifier
             .padding(bottom = 1.dp)
             .fillMaxWidth(),
-        shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.LightGray)
+        shape = RectangleShape
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "Opening Shift",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.tertiary
         )
     }
 }
@@ -297,13 +327,13 @@ private fun CloseTitleCard() {
         modifier = Modifier
             .padding(bottom = 1.dp)
             .fillMaxWidth(),
-        shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.LightGray)
+        shape = RectangleShape
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "Closing Shift",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.tertiary
         )
     }
 }
