@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.Button
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -121,6 +123,25 @@ fun WeekdayAssignScreen(
             }
             item {
                 DropdownForStaff4(context, staffList, dayName, closingShift)
+            }
+            item {
+                Button(
+                    onClick = {
+                        if (openingShift[0] != 0 && openingShift[1] != 0 && closingShift[0] != 0 && closingShift[1] != 0) {
+//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
+                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .padding(16.dp)
+//                        .align(Alignment.CenterHorizontally) // doesn't work
+//                        .align(Alignment.Center) // doesn't work
+                ) {
+                    Text(text = "Save")
+                }
             }
         }
     }

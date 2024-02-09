@@ -2,6 +2,7 @@ package com.example.cmpt395_w24borg
 
 import android.content.Context
 import android.database.Cursor
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,9 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.Button
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -35,14 +36,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -52,7 +51,6 @@ import com.example.cmpt395_w24borg.objects.Training
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +63,7 @@ fun WeekendAssignScreen(
 )
 {
     val context = LocalContext.current
+    val dbHelper = DatabaseHelper(context)
 
     // Get shiftTimes based on day
     val shiftDay: ShiftTimes = when(dayName) {
@@ -138,11 +137,42 @@ fun WeekendAssignScreen(
                     selectedStaff2 = it
                 }
             }
+            item {
+                Button(
+                    onClick = {
+                        if (selectedStaff1?.id != 0 && selectedStaff2?.id != 0) {
+//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .wrapContentSize()
+                        .padding(16.dp)
+//                        .align(Alignment.CenterHorizontally) // doesn't work
+//                        .align(Alignment.Center) // doesn't work
+                ) {
+                    Text(text = "Save")
+                }
+            }
         }
     }
     // To access employees, go to screen, select both dropdowns and check logcat for output:
     println(selectedStaff1?.fName + " " + selectedStaff1?.id)
     println(selectedStaff2?.fName + " " + selectedStaff2?.id)
+}
+
+private fun saveAssignedShift(
+    selectedStaff1: StaffMember?,
+    selectedStaff2: StaffMember?,
+    calendarDate: String,
+    dbHelper: DatabaseHelper
+) {
+    // NOT FINISHED
+//    val db = dbHelper.writableDatabase
+//    dbHelper.insertShift(db, selectedStaff1?.id ,calendarDate,"full")
+//    dbHelper.insertShift(db, selectedStaff2?.id ,calendarDate,"full")
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
