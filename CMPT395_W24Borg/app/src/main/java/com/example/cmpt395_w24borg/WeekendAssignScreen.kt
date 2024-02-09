@@ -3,7 +3,6 @@ package com.example.cmpt395_w24borg
 import android.content.Context
 import android.database.Cursor
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +20,6 @@ import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -42,8 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -145,11 +141,11 @@ fun WeekendAssignScreen(
             item {
                 Button(
                     onClick = {
-                        if (selectedStaff1?.id != 0 && selectedStaff2?.id != 0) {
-//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        if (shiftIDs[0] == 0 && shiftIDs[1] == 0) {
+                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                            saveAssignedShift(shiftIDs[0], shiftIDs[1], calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -157,8 +153,6 @@ fun WeekendAssignScreen(
                         .padding(16.dp),
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-//                        .align(Alignment.CenterHorizontally) // doesn't work
-//                        .align(Alignment.Center) // doesn't work
                 ) {
                     Text(
                         text = "Save",
@@ -169,20 +163,30 @@ fun WeekendAssignScreen(
         }
     }
     // To access employees, go to screen, select both dropdowns and check logcat for output:
-    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
-    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
+//    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
+//    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
 }
 
 private fun saveAssignedShift(
-    selectedStaff1: StaffMember?,
-    selectedStaff2: StaffMember?,
+    shiftID0: Int,
+    shiftID1: Int,
     calendarDate: String,
     dbHelper: DatabaseHelper
 ) {
-    // NOT FINISHED
+    println(shiftID0) // this is correct!
+    println(shiftID1) // this is correct!
+    println(calendarDate) // this is correct!
+
+    // Not finished testing:
 //    val db = dbHelper.writableDatabase
-//    dbHelper.insertShift(db, selectedStaff1?.id ,calendarDate,"full")
-//    dbHelper.insertShift(db, selectedStaff2?.id ,calendarDate,"full")
+//    if (shiftID0 == 0) {
+//        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
+//    } else if (shiftID1 == 0) {
+//        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+//    } else {
+//        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+//        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
+//    }
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
