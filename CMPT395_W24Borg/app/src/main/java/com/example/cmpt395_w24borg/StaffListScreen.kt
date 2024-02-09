@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
@@ -49,8 +50,8 @@ fun StaffListScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.tertiary
                 ),
                 title = {
                     Text(
@@ -63,7 +64,7 @@ fun StaffListScreen(
         },
         bottomBar = {
             BottomAppBar(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .height(55.dp)
             ) {
@@ -75,9 +76,14 @@ fun StaffListScreen(
                         icon = {
                             Icon(
                                 Icons.Filled.Groups,
-                                contentDescription = "Staff") },
+                                contentDescription = "Staff",
+                                tint = Color(0xFF001D41)
+                            ) },
                         label = {
-                            Text(text = "Staff") },
+                            Text(
+                                text = "Staff",
+                                color = Color(0xFF001D41)
+                            ) },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -133,14 +139,13 @@ private fun EmployeeCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier
             .fillMaxWidth()
             .height(75.dp)
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.Gray)
+        shape = RectangleShape
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -154,17 +159,21 @@ private fun EmployeeCard(
                 fontSize = 21.sp,
                 modifier = Modifier
                     .padding(16.dp),
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.Start,
+                color = MaterialTheme.colorScheme.tertiary
             )
             // when this button is clicked, it leads to the edit screen for that employee
             Button(
                 onClick = { navController.navigate("${Screen.EmployeeEditScreen.route}/$staffId") },
                 modifier = Modifier
-                    .padding(end = 3.dp)
+                    .padding(end = 3.dp),
+                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.surface)
             ) {
                 Icon(
                     Icons.Filled.Edit,
-                    contentDescription = "Edit")
+                    contentDescription = "Edit",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
             }
         }
     }

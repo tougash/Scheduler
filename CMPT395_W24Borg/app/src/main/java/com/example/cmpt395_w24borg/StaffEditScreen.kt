@@ -59,13 +59,13 @@ fun EditScreen(
                         Icon(
                             Icons.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = Color(0xFF001D41)
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.tertiary
                 ),
                 title = {
                     Text(
@@ -81,7 +81,7 @@ fun EditScreen(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(3.dp),
+                .padding(1.dp),
             contentPadding = PaddingValues(vertical = 1.dp)
         ) {
             item {
@@ -105,18 +105,19 @@ fun EditScreen(
 private fun AvailabilityTitleCard() {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.secondary
         ),
         modifier = Modifier
             .padding(bottom = 1.dp)
             .fillMaxWidth(),
         shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.LightGray)
+        //border = BorderStroke(1.dp, Color.LightGray)
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "General Availability",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.tertiary
         )
     }
 }
@@ -125,18 +126,19 @@ private fun AvailabilityTitleCard() {
 private fun TrainingTitleCard() {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.secondary
         ),
         modifier = Modifier
 /*            .padding(bottom = 5.dp)*/
             .fillMaxWidth(),
         shape = RectangleShape,
-        border = BorderStroke(1.dp, Color.LightGray)
+        //border = BorderStroke(1.dp, Color.LightGray)
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
             text = "Training Status",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.tertiary
         )
     }
 }
@@ -231,13 +233,13 @@ private fun AvailabilityCard(staffId: Int, context: Context) {
     Card(
         // container for the availability
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
+            containerColor = MaterialTheme.colorScheme.background
         ),
         modifier = Modifier
-            .padding(2.dp)
+            .padding(top = 1.dp, bottom = 1.dp)
             .fillMaxWidth(),
         shape = RectangleShape,
-        border = BorderStroke(0.1.dp, Color.Gray)
+        //border = BorderStroke(0.1.dp, Color.Gray)
     ) {
         Spacer(modifier = Modifier.height(5.dp))
 
@@ -394,13 +396,13 @@ private fun TrainingStatus(staffId: Int, context: Context) {
     Card(
         // container for the availability
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
+            containerColor = MaterialTheme.colorScheme.background
         ),
         modifier = Modifier
-            .padding(2.dp)
+            .padding(top = 1.dp)
             .fillMaxWidth(),
         shape = RectangleShape,
-        border = BorderStroke(0.1.dp, Color.Gray)
+        //border = BorderStroke(0.1.dp, Color.Gray)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically

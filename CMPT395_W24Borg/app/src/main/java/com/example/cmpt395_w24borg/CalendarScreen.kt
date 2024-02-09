@@ -9,17 +9,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -79,8 +84,8 @@ fun CalendarScreen(navController: NavController) {
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = Color(0xFF001D41)
                 ),
                 title = {
                     Text(
@@ -93,7 +98,7 @@ fun CalendarScreen(navController: NavController) {
         },
         bottomBar = {
             BottomAppBar(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .height(55.dp)
             ) {
@@ -123,12 +128,14 @@ fun CalendarScreen(navController: NavController) {
                         icon = {
                             Icon(
                                 Icons.Filled.CalendarMonth,
-                                contentDescription = "Calendar"
+                                contentDescription = "Calendar",
+                                tint = Color(0xFF001D41)
                             )
                         },
                         label = {
                             Text(
-                                text = "Schedule") },
+                                text = "Schedule",
+                                color = Color(0xFF001D41)) },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -199,7 +206,7 @@ fun CalendarScreen(navController: NavController) {
                 monthBody = { _, content ->
                     Box(
                         modifier = Modifier.background(
-                            Color(0xFFD0BCFF)
+                            Color.White
                             )
                         )
                     {
@@ -221,42 +228,42 @@ fun Day(
     val shiftsForDay = assignedShifts[day.date] ?: emptyList()
     val assignedStaffOpen = shiftsForDay.filter { it.second == "open" }.map { it.first }
     val assignedStaffClose = shiftsForDay.filter { it.second == "close" }.map { it.first }
-    val assignedStaffWknd = shiftsForDay.filter { it.second == "full"}.map { it.first }
+    val assignedStaffWknd = shiftsForDay.filter { it.second == "full" }.map { it.first }
 
     val assignedTotal = assignedStaffOpen.size + assignedStaffClose.size
     val assignedTotalWknd = assignedStaffWknd.size
 
     val isWeekday = day.date.dayOfWeek in DayOfWeek.MONDAY..DayOfWeek.FRIDAY
-    val isWeekend = day.date.dayOfWeek == DayOfWeek.SATURDAY || day.date.dayOfWeek == DayOfWeek.SUNDAY
+    val isWeekend =
+        day.date.dayOfWeek == DayOfWeek.SATURDAY || day.date.dayOfWeek == DayOfWeek.SUNDAY
+
+    var missingShifts = false
+
+    // if it's a weekday and there are less than 4 employees assigned
+    // OR if it's a weekend and there are less than 2 employees assigned
+    if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
+        || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)
+    ) {
+        missingShifts = true
+    }
 
     Box(
         modifier = Modifier
             .aspectRatio(0.9f) // This is important for square sizing!
             .height(70.dp)
-            .padding(0.dp)
-            .border(
-                width = if (isSelected) 2.dp else 0.dp,
-                color = if (isSelected) Color.White else Color(0xFF625b71)
-            )
+            .padding(1.dp)
             .background(
-                color = if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
-                    || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)) {
-                    Color(0xFFF29191)
-                } else {
-                    if (day.position == DayPosition.MonthDate) Color.Transparent else Color.LightGray
-                }
+                color = if (day.position == DayPosition.MonthDate) MaterialTheme.colorScheme.surface else Color.LightGray
             )
             .clickable(
                 enabled = day.position == DayPosition.MonthDate,
                 onClick = { onClickedDay(day) },
-            ),
-        contentAlignment = Alignment.TopCenter,
+            )
     ) {
         val textColor = when (day.position) {
-            DayPosition.MonthDate -> if (isSelected) Color.Black else Color.Unspecified
+            DayPosition.MonthDate -> Color.Black
             DayPosition.InDate, DayPosition.OutDate -> Color.DarkGray
         }
-
         Text(
             text = day.date.dayOfMonth.toString(),
             color = textColor,
@@ -266,38 +273,54 @@ fun Day(
                 .align(Alignment.TopCenter)
         )
 
+        if (missingShifts) {
+            Icon(
+                Icons.Filled.ErrorOutline,
+                contentDescription = "Error",
+                tint = Color.Red,
+                modifier = Modifier
+                    .size(15.dp)
+                    .padding(end = 2.dp)
+                    .align(Alignment.TopEnd)
+                )
+            }
+
+        // draws the lines for the assigned shifts
         if ((day.position != DayPosition.OutDate) && (day.position != DayPosition.InDate)) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .padding(vertical = 4.dp)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 for (staff in assignedStaffOpen) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
                             .height(4.dp)
-                            .background(Color(0xFFFFCC80)),
+                            .padding(horizontal = 8.dp)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
                     )
                 }
+
                 for (staff in assignedStaffClose) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
                             .height(4.dp)
-                            .background(Color(0xFF6650a4)),
+                            .padding(horizontal = 8.dp)
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
                     )
                 }
+
                 for (staff in assignedStaffWknd) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
                             .height(4.dp)
-                            .background(Color(0xFF7D5260)),
+                            .padding(horizontal = 8.dp)
+                            .background(MaterialTheme.colorScheme.tertiaryContainer)
                     )
                 }
             }
