@@ -210,23 +210,13 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 1: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
-        ) {/*
-            for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-                    }
-                )
-            }
-            */
+        ) {
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -275,7 +265,7 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 2: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -351,25 +341,13 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 3: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            /*
-            for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-                    }
-
-                )
-            }
-             */
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -418,7 +396,7 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 4: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
