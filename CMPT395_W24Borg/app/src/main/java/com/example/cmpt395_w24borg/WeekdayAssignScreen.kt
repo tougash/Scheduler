@@ -65,8 +65,12 @@ fun WeekdayAssignScreen(
 )
 {
     val context = LocalContext.current
+    val dbHelper = DatabaseHelper(context)
     var openingShift = IntArray(2)
     var closingShift = IntArray(2)
+    // Initialize the array elements to be 0
+    openingShift.fill(0)
+    closingShift.fill(0)
 
     Scaffold(
         topBar = {
@@ -130,11 +134,11 @@ fun WeekdayAssignScreen(
             item {
                 Button(
                     onClick = {
-                        if (openingShift[0] != 0 && openingShift[1] != 0 && closingShift[0] != 0 && closingShift[1] != 0) {
-//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
-                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        if (openingShift[0] == 0 && openingShift[1] == 0 && closingShift[0] == 0 && closingShift[1] == 0) { //set default IDs to 0?
+                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                            saveAssignedShift(openingShift[0], openingShift[1], closingShift[0], closingShift[1], calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -142,8 +146,6 @@ fun WeekdayAssignScreen(
                         .padding(16.dp),
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-//                        .align(Alignment.CenterHorizontally) // doesn't work
-//                        .align(Alignment.Center) // doesn't work
                 ) {
                     Text(
                         text = "Save",
@@ -153,6 +155,35 @@ fun WeekdayAssignScreen(
             }
         }
     }
+}
+
+private fun saveAssignedShift(
+    openingShift1: Int,
+    openingShift2: Int,
+    closingShift1: Int,
+    closingShift2: Int,
+    calendarDate: String,
+    dbHelper: DatabaseHelper
+) {
+    // can see these print statements in Logcat for testing
+    println("Opening IDs: " + openingShift1 + ", " + openingShift2)
+    println("Closing IDs: " + closingShift1 + ", " + closingShift2)
+    println(calendarDate)
+
+    // Not finished testing:
+//    val db = dbHelper.writableDatabase
+//    if (openingShift1 != 0) {
+//        dbHelper.insertShift(db, openingShift1, calendarDate,"full")
+//    }
+//    if (openingShift2 != 0) {
+//        dbHelper.insertShift(db, openingShift2, calendarDate,"full")
+//    }
+//    if (closingShift1 != 0) {
+//        dbHelper.insertShift(db, closingShift1, calendarDate, "full")
+//    }
+//    if (closingShift2 != 0) {
+//        dbHelper.insertShift(db, closingShift2, calendarDate,"full")
+//    }
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
