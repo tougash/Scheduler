@@ -3,6 +3,7 @@ package com.example.cmpt395_w24borg
 import android.content.Context
 import android.database.Cursor
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,13 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -31,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +70,7 @@ fun WeekendAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
+    var showAlertDialog by remember { mutableStateOf(false)}
 
     // Get shiftTimes based on day
     val shiftDay: ShiftTimes = when(dayName) {
@@ -89,7 +96,9 @@ fun WeekendAssignScreen(
             CenterAlignedTopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            if (shiftIDs[0] == 0 || shiftIDs[1] == 0) showAlertDialog = true else navController.navigateUp()
+                        }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -161,6 +170,20 @@ fun WeekendAssignScreen(
                 }
             }
         }
+    }
+
+    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
+    if (showAlertDialog){
+        AlertDialogForShifts(
+            onDismissRequest = { showAlertDialog = false },
+            onConfirmation = {
+                showAlertDialog = false
+                navController.navigateUp()
+                             },
+            dialogTitle = "Assignment Incomplete",
+            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
+            icon = Icons.Filled.Warning,
+        )
     }
     // To access employees, go to screen, select both dropdowns and check logcat for output:
 //    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
@@ -387,4 +410,47 @@ fun isStaffWorking (context: Context, calendarDate: String, staffList: List<Staf
     cursorForShifts.close()
     db.close()
     return existingStaff
+}
+
+@Composable
+private fun AlertDialogForShifts (
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit,
+    dialogTitle: String,
+    dialogText: String,
+    icon: ImageVector
+) {
+    AlertDialog(
+        icon = {
+            Icon(icon, contentDescription = "Example Icon", tint = MaterialTheme.colorScheme.tertiary)
+        },
+        title = {
+            Text(text = dialogTitle)
+        },
+        text = {
+            Text(text = dialogText)
+        },
+        onDismissRequest = {
+            onDismissRequest()
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("Yes", color = MaterialTheme.colorScheme.tertiary)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                }
+            ) {
+                Text("No", color = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+    )
+
 }
