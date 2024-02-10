@@ -202,12 +202,10 @@ private fun saveAssignedShift(
 
     // Not finished testing:
 //    val db = dbHelper.writableDatabase
-//    if (shiftID0 == 0) {
-//        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
-//    } else if (shiftID1 == 0) {
+//    if (shiftID0 != 0) {
 //        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
-//    } else {
-//        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+//    }
+//    if (shiftID1 != 0) {
 //        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
 //    }
 }
