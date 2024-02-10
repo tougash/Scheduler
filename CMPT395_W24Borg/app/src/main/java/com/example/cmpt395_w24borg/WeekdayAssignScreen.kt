@@ -23,7 +23,9 @@ import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -35,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -68,6 +72,7 @@ fun WeekdayAssignScreen(
     val dbHelper = DatabaseHelper(context)
     var openingShift = IntArray(2)
     var closingShift = IntArray(2)
+    var showAlertDialog by remember { mutableStateOf(false)}
     // Initialize the array elements to be 0
     openingShift.fill(0)
     closingShift.fill(0)
@@ -77,7 +82,11 @@ fun WeekdayAssignScreen(
             CenterAlignedTopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            if (openingShift[0] == 0 || openingShift[1] == 0 || closingShift[0] == 0 || closingShift[1] == 0)
+                                showAlertDialog = true
+                            else
+                            navController.navigateUp() }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -154,6 +163,19 @@ fun WeekdayAssignScreen(
                 }
             }
         }
+    }
+    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
+    if (showAlertDialog){
+        AlertDialogForShifts(
+            onDismissRequest = { showAlertDialog = false },
+            onConfirmation = {
+                showAlertDialog = false
+                navController.navigateUp()
+            },
+            dialogTitle = "Assignment Incomplete",
+            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
+            icon = Icons.Filled.Warning,
+        )
     }
 }
 
@@ -498,4 +520,47 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
             }
         }
     }
+}
+
+@Composable
+private fun AlertDialogForShifts (
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit,
+    dialogTitle: String,
+    dialogText: String,
+    icon: ImageVector
+) {
+    AlertDialog(
+        icon = {
+            Icon(icon, contentDescription = "Example Icon", tint = MaterialTheme.colorScheme.tertiary)
+        },
+        title = {
+            Text(text = dialogTitle)
+        },
+        text = {
+            Text(text = dialogText)
+        },
+        onDismissRequest = {
+            onDismissRequest()
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("Yes", color = MaterialTheme.colorScheme.tertiary)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                }
+            ) {
+                Text("No", color = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+    )
+
 }
