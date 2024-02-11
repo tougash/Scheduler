@@ -157,13 +157,25 @@ class DatabaseHelper(context: Context) :
     }
 
     fun insertShift(db: SQLiteDatabase, staffId: Int, date: String, time: String) {
-        val values = ContentValues().apply {
-            put(COLUMN_STAFF_ID, staffId)
-            put(COLUMN_SHIFT_DATE, date)
-            put(COLUMN_SHIFT_TIME, time)
+        // Only insert shift if it doesn't already exists
+        if (!shiftExists(db, staffId, date, time)) {
+            val values = ContentValues().apply {
+                put(COLUMN_STAFF_ID, staffId)
+                put(COLUMN_SHIFT_DATE, date)
+                put(COLUMN_SHIFT_TIME, time)
+            }
+            db.insert(TABLE_SHIFTS, null, values)
         }
+    }
 
-        db.insert(TABLE_SHIFTS, null, values)
+    private fun shiftExists(db: SQLiteDatabase, staffId: Int, date: String, time: String): Boolean {
+        val query = ("SELECT $COLUMN_SHIFT_ID FROM $TABLE_SHIFTS WHERE " +
+                "$COLUMN_STAFF_ID = ? AND $COLUMN_SHIFT_DATE = ? AND $COLUMN_SHIFT_TIME = ?")
+
+        val cursor = db.rawQuery(query, arrayOf(staffId.toString(), date, time))
+        val exists = cursor.count > 0
+        cursor.close()
+        return exists
     }
 
     fun insertAvailabilityDay(db: SQLiteDatabase, staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
