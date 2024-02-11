@@ -23,7 +23,9 @@ import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -35,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -65,15 +69,24 @@ fun WeekdayAssignScreen(
 )
 {
     val context = LocalContext.current
+    val dbHelper = DatabaseHelper(context)
     var openingShift = IntArray(2)
     var closingShift = IntArray(2)
+    var showAlertDialog by remember { mutableStateOf(false)}
+    // Initialize the array elements to be 0
+    openingShift.fill(0)
+    closingShift.fill(0)
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            if (openingShift[0] == 0 || openingShift[1] == 0 || closingShift[0] == 0 || closingShift[1] == 0)
+                                showAlertDialog = true
+                            else
+                                navController.navigateUp() }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -130,11 +143,11 @@ fun WeekdayAssignScreen(
             item {
                 Button(
                     onClick = {
-                        if (openingShift[0] != 0 && openingShift[1] != 0 && closingShift[0] != 0 && closingShift[1] != 0) {
-//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate)
-                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        if (openingShift[0] == 0 && openingShift[1] == 0 && closingShift[0] == 0 && closingShift[1] == 0) { //set default IDs to 0?
+                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                            saveAssignedShift(openingShift[0], openingShift[1], closingShift[0], closingShift[1], calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -142,8 +155,6 @@ fun WeekdayAssignScreen(
                         .padding(16.dp),
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-//                        .align(Alignment.CenterHorizontally) // doesn't work
-//                        .align(Alignment.Center) // doesn't work
                 ) {
                     Text(
                         text = "Save",
@@ -152,6 +163,48 @@ fun WeekdayAssignScreen(
                 }
             }
         }
+    }
+    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
+    if (showAlertDialog){
+        AlertDialogForShifts(
+            onDismissRequest = { showAlertDialog = false },
+            onConfirmation = {
+                showAlertDialog = false
+                navController.navigateUp()
+            },
+            dialogTitle = "Assignment Incomplete",
+            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
+            icon = Icons.Filled.Warning,
+        )
+    }
+}
+
+private fun saveAssignedShift(
+    openingShift1: Int,
+    openingShift2: Int,
+    closingShift1: Int,
+    closingShift2: Int,
+    calendarDate: String,
+    dbHelper: DatabaseHelper
+) {
+    // can see these print statements in Logcat for testing
+    println("Opening IDs: " + openingShift1 + ", " + openingShift2)
+    println("Closing IDs: " + closingShift1 + ", " + closingShift2)
+    println(calendarDate)
+
+    // Not finished testing:
+    val db = dbHelper.writableDatabase
+    if (openingShift1 != 0) {
+        dbHelper.insertShift(db, openingShift1, calendarDate,"open")
+    }
+    if (openingShift2 != 0) {
+        dbHelper.insertShift(db, openingShift2, calendarDate,"open")
+    }
+    if (closingShift1 != 0) {
+        dbHelper.insertShift(db, closingShift1, calendarDate, "close")
+    }
+    if (closingShift2 != 0) {
+        dbHelper.insertShift(db, closingShift2, calendarDate,"close")
     }
 }
 
@@ -445,4 +498,47 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
             }
         }
     }
+}
+
+@Composable
+private fun AlertDialogForShifts (
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit,
+    dialogTitle: String,
+    dialogText: String,
+    icon: ImageVector
+) {
+    AlertDialog(
+        icon = {
+            Icon(icon, contentDescription = "Example Icon", tint = MaterialTheme.colorScheme.tertiary)
+        },
+        title = {
+            Text(text = dialogTitle)
+        },
+        text = {
+            Text(text = dialogText)
+        },
+        onDismissRequest = {
+            onDismissRequest()
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("Yes", color = MaterialTheme.colorScheme.tertiary)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                }
+            ) {
+                Text("No", color = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+    )
+
 }

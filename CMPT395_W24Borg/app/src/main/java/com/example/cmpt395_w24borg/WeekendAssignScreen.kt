@@ -3,7 +3,7 @@ package com.example.cmpt395_w24borg
 import android.content.Context
 import android.database.Cursor
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -33,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,9 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +70,7 @@ fun WeekendAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
+    var showAlertDialog by remember { mutableStateOf(false)}
 
     // Get shiftTimes based on day
     val shiftDay: ShiftTimes = when(dayName) {
@@ -93,7 +96,9 @@ fun WeekendAssignScreen(
             CenterAlignedTopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            if (shiftIDs[0] == 0 || shiftIDs[1] == 0) showAlertDialog = true else navController.navigateUp()
+                        }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -145,11 +150,11 @@ fun WeekendAssignScreen(
             item {
                 Button(
                     onClick = {
-                        if (selectedStaff1?.id != 0 && selectedStaff2?.id != 0) {
-//                            saveAssignedShift(selectedStaff1, selectedStaff2, calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignments saved!", Toast.LENGTH_SHORT).show()
+                        if (shiftIDs[0] == 0 && shiftIDs[1] == 0) {
+                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Please select staff", Toast.LENGTH_SHORT).show()
+                            saveAssignedShift(shiftIDs[0], shiftIDs[1], calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -157,8 +162,6 @@ fun WeekendAssignScreen(
                         .padding(16.dp),
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-//                        .align(Alignment.CenterHorizontally) // doesn't work
-//                        .align(Alignment.Center) // doesn't work
                 ) {
                     Text(
                         text = "Save",
@@ -168,21 +171,38 @@ fun WeekendAssignScreen(
             }
         }
     }
+
+    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
+    if (showAlertDialog){
+        AlertDialogForShifts(
+            onDismissRequest = { showAlertDialog = false },
+            onConfirmation = {
+                showAlertDialog = false
+                navController.navigateUp()
+                             },
+            dialogTitle = "Assignment Incomplete",
+            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
+            icon = Icons.Filled.Warning,
+        )
+    }
     // To access employees, go to screen, select both dropdowns and check logcat for output:
-    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
-    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
+//    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
+//    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
 }
 
 private fun saveAssignedShift(
-    selectedStaff1: StaffMember?,
-    selectedStaff2: StaffMember?,
+    shiftID0: Int,
+    shiftID1: Int,
     calendarDate: String,
     dbHelper: DatabaseHelper
 ) {
-    // NOT FINISHED
-//    val db = dbHelper.writableDatabase
-//    dbHelper.insertShift(db, selectedStaff1?.id ,calendarDate,"full")
-//    dbHelper.insertShift(db, selectedStaff2?.id ,calendarDate,"full")
+    val db = dbHelper.writableDatabase
+    if (shiftID0 != 0) {
+        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+    }
+    if (shiftID1 != 0) {
+        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
+    }
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
@@ -383,4 +403,47 @@ fun isStaffWorking (context: Context, calendarDate: String, staffList: List<Staf
     cursorForShifts.close()
     db.close()
     return existingStaff
+}
+
+@Composable
+private fun AlertDialogForShifts (
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit,
+    dialogTitle: String,
+    dialogText: String,
+    icon: ImageVector
+) {
+    AlertDialog(
+        icon = {
+            Icon(icon, contentDescription = "Example Icon", tint = MaterialTheme.colorScheme.tertiary)
+        },
+        title = {
+            Text(text = dialogTitle)
+        },
+        text = {
+            Text(text = dialogText)
+        },
+        onDismissRequest = {
+            onDismissRequest()
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("Yes", color = MaterialTheme.colorScheme.tertiary)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                }
+            ) {
+                Text("No", color = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+    )
+
 }
