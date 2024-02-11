@@ -86,7 +86,7 @@ fun WeekdayAssignScreen(
                             if (openingShift[0] == 0 || openingShift[1] == 0 || closingShift[0] == 0 || closingShift[1] == 0)
                                 showAlertDialog = true
                             else
-                            navController.navigateUp() }
+                                navController.navigateUp() }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -193,19 +193,19 @@ private fun saveAssignedShift(
     println(calendarDate)
 
     // Not finished testing:
-//    val db = dbHelper.writableDatabase
-//    if (openingShift1 != 0) {
-//        dbHelper.insertShift(db, openingShift1, calendarDate,"full")
-//    }
-//    if (openingShift2 != 0) {
-//        dbHelper.insertShift(db, openingShift2, calendarDate,"full")
-//    }
-//    if (closingShift1 != 0) {
-//        dbHelper.insertShift(db, closingShift1, calendarDate, "full")
-//    }
-//    if (closingShift2 != 0) {
-//        dbHelper.insertShift(db, closingShift2, calendarDate,"full")
-//    }
+    val db = dbHelper.writableDatabase
+    if (openingShift1 != 0) {
+        dbHelper.insertShift(db, openingShift1, calendarDate,"open")
+    }
+    if (openingShift2 != 0) {
+        dbHelper.insertShift(db, openingShift2, calendarDate,"open")
+    }
+    if (closingShift1 != 0) {
+        dbHelper.insertShift(db, closingShift1, calendarDate, "close")
+    }
+    if (closingShift2 != 0) {
+        dbHelper.insertShift(db, closingShift2, calendarDate,"close")
+    }
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
