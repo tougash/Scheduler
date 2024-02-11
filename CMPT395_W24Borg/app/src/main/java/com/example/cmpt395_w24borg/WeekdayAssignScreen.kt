@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import android.content.Context
+import android.database.Cursor
 import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
@@ -70,12 +71,10 @@ fun WeekdayAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
-    var openingShift = IntArray(2)
-    var closingShift = IntArray(2)
+    var openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
+    var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
     var showAlertDialog by remember { mutableStateOf(false)}
     // Initialize the array elements to be 0
-    openingShift.fill(0)
-    closingShift.fill(0)
 
     Scaffold(
         topBar = {
@@ -277,7 +276,17 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-
+    if(shiftMembers[0] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[0])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
 
     Box( // container
         modifier = Modifier
@@ -293,23 +302,13 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 1: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
-        ) {/*
-            for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-                    }
-                )
-            }
-            */
+        ) {
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -342,6 +341,17 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
+    if(shiftMembers[1] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[1])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
 
 
     Box( // container
@@ -358,7 +368,7 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 2: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -420,6 +430,18 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
+    if(shiftMembers[0] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[0])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
+
     Box( // container
         modifier = Modifier
             .fillMaxSize()
@@ -434,25 +456,13 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 3: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            /*
-            for (index in staff.indices) {
-                DropdownMenuItem(
-                    text = { Text(text = staff[index]) },
-                    onClick = {
-                        selectedIndex = index
-                        expanded = false
-                    }
-
-                )
-            }
-             */
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -481,11 +491,21 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
     }
     var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers}
 
-
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
+    if(shiftMembers[1] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[1])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
 
     Box( // container
         modifier = Modifier
@@ -501,7 +521,7 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text("Staff 4: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.pName}")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -520,6 +540,28 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
             }
         }
     }
+}
+
+private fun loadShiftEmployeesFromDatabase(context: Context, date:String, shift:String): IntArray {
+    val dbHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    var workingStaff = IntArray(2)
+    workingStaff.fill(0)
+
+    val cursorForShift: Cursor = db.rawQuery("SELECT STAFF_ID FROM SHIFTS WHERE DATE = '$date' AND TIME = '$shift'", null)
+    val staffIdIndex = cursorForShift.getColumnIndex("STAFF_ID")
+
+    if(cursorForShift.moveToFirst())
+    {
+        workingStaff[0] = cursorForShift.getInt(staffIdIndex)
+        if(cursorForShift.moveToNext())
+        {
+            workingStaff[1] = cursorForShift.getInt(staffIdIndex)
+        }
+    }
+    cursorForShift.close()
+    db.close()
+    return workingStaff
 }
 
 @Composable
