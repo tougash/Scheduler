@@ -196,18 +196,13 @@ private fun saveAssignedShift(
     calendarDate: String,
     dbHelper: DatabaseHelper
 ) {
-    println(shiftID0) // this is correct!
-    println(shiftID1) // this is correct!
-    println(calendarDate) // this is correct!
-
-    // Not finished testing:
-//    val db = dbHelper.writableDatabase
-//    if (shiftID0 != 0) {
-//        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
-//    }
-//    if (shiftID1 != 0) {
-//        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
-//    }
+    val db = dbHelper.writableDatabase
+    if (shiftID0 != 0) {
+        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+    }
+    if (shiftID1 != 0) {
+        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
+    }
 }
 
 private fun FormatDateForDisplay(calendarDate: String): String? {
