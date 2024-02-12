@@ -88,7 +88,7 @@ fun WeekendAssignScreen(
     // State variables representing staff
     var selectedStaff1 by remember { mutableStateOf<StaffMember?>(null) }
     var selectedStaff2 by remember { mutableStateOf<StaffMember?>(null) }
-    // Staff IDs assigned to the day will be stored here to ensure duplicate employees are not shown
+    // Staff IDs assigned to the day
     var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
 
     Scaffold(
@@ -185,9 +185,6 @@ fun WeekendAssignScreen(
             icon = Icons.Filled.Warning,
         )
     }
-    // To access employees, go to screen, select both dropdowns and check logcat for output:
-//    println(selectedStaff1?.fName + " " + selectedStaff1?.id)
-//    println(selectedStaff2?.fName + " " + selectedStaff2?.id)
 }
 
 private fun saveAssignedShift(
@@ -222,7 +219,6 @@ private fun AssignInstructionCard() {
         ),
         modifier = Modifier
             .padding(bottom = 2.dp)
-            .border(width = 2.dp, color = MaterialTheme.colorScheme.primary)
             .fillMaxWidth(),
         shape = RectangleShape
     ) {
@@ -287,7 +283,7 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if (selected == null) "Select Staff 1" else "${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if (selected == null) "Select Staff Member" else "Staff 1: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -351,7 +347,7 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if (selected == null) "Select Staff 2" else "${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if (selected == null) "Select Staff Member" else "Staff 2: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -377,32 +373,23 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
 fun isStaffWorking (context: Context, calendarDate: String, staffList: List<StaffMember>): ArrayList<StaffMember> {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS}", null)
-    val existingStaff: ArrayList<StaffMember> = ArrayList()
-
-    // Get column index values
+    val cursorForShifts: Cursor = db.rawQuery("SELECT STAFF_ID FROM SHIFTS WHERE DATE = '$calendarDate'", null)
+    val workingStaff: ArrayList<StaffMember> = ArrayList()
     val idColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_STAFF_ID)
-    val dateColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
 
     // Use the cursor to add data to the array list
     if (cursorForShifts.moveToFirst()) {
         do {
             val staffId = cursorForShifts.getInt(idColIndex)
-            val dateValue = cursorForShifts.getString(dateColIndex)
-            val formattedDate = LocalDate.parse(dateValue, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-
-            // If a shift exists for this day, add the staff member who is working
-            if (formattedDate.toString() == calendarDate) {
-                val staffMemberToAdd: StaffMember? = staffList.find { it.id == staffId }
-                if (staffMemberToAdd != null) {
-                    existingStaff.add(staffMemberToAdd)
-                }
+            val staffMemberToAdd: StaffMember? = staffList.find { it.id == staffId }
+            if (staffMemberToAdd != null) {
+                workingStaff.add(staffMemberToAdd)
             }
         } while (cursorForShifts.moveToNext()) // Moves cursor to next row
     }
     cursorForShifts.close()
     db.close()
-    return existingStaff
+    return workingStaff
 }
 
 @Composable
