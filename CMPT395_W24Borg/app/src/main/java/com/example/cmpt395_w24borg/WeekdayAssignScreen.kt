@@ -224,8 +224,7 @@ private fun AssignInstructionCard() {
         ),
         modifier = Modifier
             .padding(bottom = 1.dp)
-            .fillMaxWidth()
-            .border(width = 2.dp, color = MaterialTheme.colorScheme.primary),
+            .fillMaxWidth(),
         shape = RectangleShape
     ) {
         Text(
@@ -302,7 +301,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -368,7 +367,7 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -456,7 +455,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -521,7 +520,7 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.pName}")
+            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
