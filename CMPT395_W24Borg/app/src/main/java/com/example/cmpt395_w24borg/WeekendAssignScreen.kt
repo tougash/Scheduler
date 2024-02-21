@@ -77,18 +77,19 @@ fun WeekendAssignScreen(
         else -> ShiftTimes.SUN
     }
 
+    // State variables representing staff
+    var selectedStaff1 by remember { mutableStateOf<StaffMember?>(null) }
+    var selectedStaff2 by remember { mutableStateOf<StaffMember?>(null) }
+    // Staff IDs assigned to the day
+    var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+    var previousShiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+
     // State for staff members already scheduled to work
     var existingStaff by remember(calendarDate) { mutableStateOf<List<StaffMember>>(emptyList()) }
     // Function to get staff members working on this day
     LaunchedEffect(calendarDate) {
         existingStaff = isStaffWorking(context, calendarDate, staffList)
     }
-
-    // State variables representing staff
-    var selectedStaff1 by remember { mutableStateOf<StaffMember?>(null) }
-    var selectedStaff2 by remember { mutableStateOf<StaffMember?>(null) }
-    // Staff IDs assigned to the day
-    var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
 
     Scaffold(
         topBar = {
@@ -137,24 +138,20 @@ fun WeekendAssignScreen(
                 FullTitleCard()
             }
             item {
-                DropdownForStaff1(context, shiftDay, staffList, existingStaff, shiftIDs) {
+                DropdownForStaff1(context, shiftDay, staffList, existingStaff, previousShiftIDs, shiftIDs) {
                     selectedStaff1 = it
                 }
             }
             item {
-                DropdownForStaff2(context, shiftDay, staffList, existingStaff, shiftIDs, selectedStaff1) {
+                DropdownForStaff2(context, shiftDay, staffList, existingStaff, previousShiftIDs, shiftIDs, selectedStaff1) {
                     selectedStaff2 = it
                 }
             }
             item {
                 Button(
                     onClick = {
-                        if (shiftIDs[0] == 0 && shiftIDs[1] == 0) {
-                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
-                        } else {
-                            saveAssignedShift(shiftIDs[0], shiftIDs[1], calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                        }
+                        saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
+                        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier
                         .wrapContentSize()
@@ -173,17 +170,37 @@ fun WeekendAssignScreen(
 }
 
 private fun saveAssignedShift(
-    shiftID0: Int,
-    shiftID1: Int,
-    calendarDate: String,
-    dbHelper: DatabaseHelper
+    previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>,
+    calendarDate: String, dbHelper: DatabaseHelper
 ) {
     val db = dbHelper.writableDatabase
-    if (shiftID0 != 0) {
-        dbHelper.insertShift(db, shiftID0, calendarDate,"full")
+
+    println("Before removing shift in DropdownForStaff2 - shiftIDs[1] should be 0: ${shiftIDs[1]}, previousShiftIDs[1] should not be 0: ${previousShiftIDs[1]}")
+
+    // remove shifts if id is 0 and there is a previous shift id
+     if (shiftIDs[0] == 0) {
+        if (previousShiftIDs[0] != 0) {
+            dbHelper.removeShift(db, previousShiftIDs[0], calendarDate, "full")
+            // reset the variable now that the shift is removed
+            previousShiftIDs[0] = 0
+        }
+     }
+     if (shiftIDs[1] == 0) {
+         if (previousShiftIDs[1] != 0) {
+             dbHelper.removeShift(db, previousShiftIDs[1], calendarDate, "full")
+             // reset the variable now that the shift is removed
+             previousShiftIDs[1] = 0
+         }
+     }
+
+    println("After removing shift in DropdownForStaff2 - shiftIDs[1] should be 0: ${shiftIDs[1]}, previousShiftIDs[1] should be 0: ${previousShiftIDs[1]}")
+
+    // add shifts if id is not 0, dbHelper will ensure shift exists first
+    if (shiftIDs[0] != 0) {
+        dbHelper.insertShift(db, shiftIDs[0], calendarDate,"full")
     }
-    if (shiftID1 != 0) {
-        dbHelper.insertShift(db, shiftID1, calendarDate,"full")
+    if (shiftIDs[1] != 0) {
+        dbHelper.insertShift(db, shiftIDs[1], calendarDate,"full")
     }
 }
 
@@ -239,7 +256,7 @@ private fun FullTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember) -> Unit) {
+private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
@@ -249,7 +266,7 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
-    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty()) {
+    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty()) { // THIS LINE!!!! [1] works , [0] doesn't
         selected = existingStaff[0]
         shiftIDs[0] = existingStaff[0].id
     }
@@ -276,6 +293,16 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
             onDismissRequest = { expanded = false },
             modifier = Modifier.fillMaxWidth()
         ) {
+            DropdownMenuItem(
+                text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    previousShiftIDs[0] = shiftIDs[0]
+                    shiftIDs[0] = 0
+                    onSelectionChange(null)
+                }
+            )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -293,20 +320,20 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember) -> Unit) {
+private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
+
+    // Filter based on availability
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     // Check if staff members have already been scheduled
     if (shiftIDs[1] == 0 && existingStaff.isNotEmpty() && existingStaff.size > 1) {
         selected = existingStaff[1]
         shiftIDs[1] = existingStaff[1].id
     }
-
-    // Filter based on availability and training statuses
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     Box( // container
         modifier = Modifier
@@ -329,6 +356,16 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
+            DropdownMenuItem(
+                text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    previousShiftIDs[1] = shiftIDs[1]
+                    shiftIDs[1] = 0
+                    onSelectionChange(null) // not sure this line is needed?
+                }
+            )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },

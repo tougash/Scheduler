@@ -159,6 +159,15 @@ class DatabaseHelper(context: Context) :
         }
     }
 
+    fun removeShift(db: SQLiteDatabase, staffId: Int, date: String, time: String) {
+        // Only remove shift if it exists
+        if (shiftExists(db, staffId, date, time)) {
+            val whereClause = "$COLUMN_STAFF_ID = ? AND $COLUMN_SHIFT_DATE = ? AND $COLUMN_SHIFT_TIME = ?"
+            val whereArgs = arrayOf(staffId.toString(), date, time)
+            db.delete(TABLE_SHIFTS, whereClause, whereArgs)
+        }
+    }
+
     private fun shiftExists(db: SQLiteDatabase, staffId: Int, date: String, time: String): Boolean {
         val query = ("SELECT $COLUMN_SHIFT_ID FROM $TABLE_SHIFTS WHERE " +
                 "$COLUMN_STAFF_ID = ? AND $COLUMN_SHIFT_DATE = ? AND $COLUMN_SHIFT_TIME = ?")
