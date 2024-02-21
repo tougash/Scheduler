@@ -84,12 +84,8 @@ fun WeekendAssignScreen(
     var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
     var previousShiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
 
-    // State for staff members already scheduled to work
-    var existingStaff by remember(calendarDate) { mutableStateOf<List<StaffMember>>(emptyList()) }
-    // Function to get staff members working on this day
-    LaunchedEffect(calendarDate) {
-        existingStaff = isStaffWorking(context, calendarDate, staffList)
-    }
+    // Function to get staff member IDs working on this day
+    shiftIDs = isStaffWorking(context, calendarDate, staffList)
 
     Scaffold(
         topBar = {
@@ -138,12 +134,12 @@ fun WeekendAssignScreen(
                 FullTitleCard()
             }
             item {
-                DropdownForStaff1(context, shiftDay, staffList, existingStaff, previousShiftIDs, shiftIDs) {
+                DropdownForStaff1(context, shiftDay, staffList, previousShiftIDs, shiftIDs) {
                     selectedStaff1 = it
                 }
             }
             item {
-                DropdownForStaff2(context, shiftDay, staffList, existingStaff, previousShiftIDs, shiftIDs, selectedStaff1) {
+                DropdownForStaff2(context, shiftDay, staffList, previousShiftIDs, shiftIDs, selectedStaff1) {
                     selectedStaff2 = it
                 }
             }
@@ -256,7 +252,7 @@ private fun FullTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember?) -> Unit) {
+private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
@@ -266,9 +262,13 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
-    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty()) { // THIS LINE!!!! [1] works , [0] doesn't
-        selected = existingStaff[0]
-        shiftIDs[0] = existingStaff[0].id
+    if (shiftIDs[0] > 0) {
+        for (s:StaffMember in staffList) {
+            if(s.id == shiftIDs[0]) {
+                selected = s
+                break;
+            }
+        }
     }
 
     Box( // container
@@ -320,7 +320,7 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, existingStaff: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember?) -> Unit) {
+private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
@@ -330,9 +330,13 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     // Check if staff members have already been scheduled
-    if (shiftIDs[1] == 0 && existingStaff.isNotEmpty() && existingStaff.size > 1) {
-        selected = existingStaff[1]
-        shiftIDs[1] = existingStaff[1].id
+    if (shiftIDs[1] > 0) {
+        for (s:StaffMember in staffList) {
+            if(s.id == shiftIDs[1]) {
+                selected = s
+                break;
+            }
+        }
     }
 
     Box( // container
@@ -382,22 +386,19 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
 }
 
 // This function checks if shifts are scheduled for this date already and adds the staff members already working
-fun isStaffWorking (context: Context, calendarDate: String, staffList: List<StaffMember>): ArrayList<StaffMember> {
+fun isStaffWorking (context: Context, calendarDate: String, staffList: List<StaffMember>): MutableList<Int> {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
     val cursorForShifts: Cursor = db.rawQuery("SELECT STAFF_ID FROM SHIFTS WHERE DATE = '$calendarDate'", null)
-    val workingStaff: ArrayList<StaffMember> = ArrayList()
+    val workingStaff = mutableListOf<Int>(0, 0)
     val idColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_STAFF_ID)
 
     // Use the cursor to add data to the array list
-    if (cursorForShifts.moveToFirst()) {
-        do {
-            val staffId = cursorForShifts.getInt(idColIndex)
-            val staffMemberToAdd: StaffMember? = staffList.find { it.id == staffId }
-            if (staffMemberToAdd != null) {
-                workingStaff.add(staffMemberToAdd)
-            }
-        } while (cursorForShifts.moveToNext()) // Moves cursor to next row
+    if(cursorForShifts.moveToFirst()) {
+        workingStaff[0] = cursorForShifts.getInt(idColIndex)
+        if(cursorForShifts.moveToNext()) {
+            workingStaff[1] = cursorForShifts.getInt(idColIndex)
+        }
     }
     cursorForShifts.close()
     db.close()
