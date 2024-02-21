@@ -73,7 +73,6 @@ fun WeekdayAssignScreen(
     val dbHelper = DatabaseHelper(context)
     var openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
     var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
-    var showAlertDialog by remember { mutableStateOf(false)}
 
     Scaffold(
         topBar = {
@@ -81,10 +80,8 @@ fun WeekdayAssignScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            if (openingShift[0] == 0 || openingShift[1] == 0 || closingShift[0] == 0 || closingShift[1] == 0)
-                                showAlertDialog = true
-                            else
-                                navController.navigateUp() }
+                            navController.navigateUp()
+                        }
                     ) {
                         Icon(
                             Icons.Rounded.ArrowBack,
@@ -161,19 +158,6 @@ fun WeekdayAssignScreen(
                 }
             }
         }
-    }
-    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
-    if (showAlertDialog){
-        AlertDialogForShifts(
-            onDismissRequest = { showAlertDialog = false },
-            onConfirmation = {
-                showAlertDialog = false
-                navController.navigateUp()
-            },
-            dialogTitle = "Assignment Incomplete",
-            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
-            icon = Icons.Filled.Warning,
-        )
     }
 }
 
