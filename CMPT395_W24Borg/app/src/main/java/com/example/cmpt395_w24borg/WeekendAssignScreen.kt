@@ -102,13 +102,13 @@ fun WeekendAssignScreen(
                         Icon(
                             Icons.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.tertiary
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.tertiary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
                 title = {
                     FormatDateForDisplay(calendarDate)?.let {
@@ -164,7 +164,7 @@ fun WeekendAssignScreen(
                 ) {
                     Text(
                         text = "Save",
-                        color = MaterialTheme.colorScheme.tertiary
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -211,7 +211,7 @@ private fun AssignInstructionCard() {
             modifier = Modifier.padding(10.dp),
             text = "Please assign staff to shifts by selecting from the dropdown menus. The staff member's training is indicated in the brackets after their name.",
             fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.tertiary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -221,7 +221,7 @@ private fun AssignInstructionCard() {
 private fun FullTitleCard() {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
         modifier = Modifier
             .padding(bottom = 1.dp)
@@ -232,7 +232,7 @@ private fun FullTitleCard() {
             modifier = Modifier.padding(10.dp),
             text = "Full Shift",
             fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.tertiary
+            color = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 }
