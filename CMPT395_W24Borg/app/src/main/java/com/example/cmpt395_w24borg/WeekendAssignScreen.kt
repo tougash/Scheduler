@@ -260,8 +260,8 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
-    // Filter based on availability and training statuses
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && it.training != Training.NONE && (it.availability).contains(shift) }
+    // Filter based on availability
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
     if (shiftIDs[1] == 0 && existingStaff.isNotEmpty()) {
@@ -321,17 +321,7 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
     }
 
     // Filter based on availability and training statuses
-    val filteredStaff = when(selectedStaff1?.training) {
-        Training.OPENING -> staffList.filter {
-            it.id !in shiftIDs && it.training == Training.CLOSING && (it.availability).contains(shift)
-        }
-        Training.CLOSING -> staffList.filter {
-            it.id !in shiftIDs && (it.training == Training.OPENING) && (it.availability).contains(shift)
-        }
-        else -> staffList.filter {
-            it.id !in shiftIDs && (it.availability).contains(shift)
-        }
-    }
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
 
     Box( // container
         modifier = Modifier

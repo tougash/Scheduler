@@ -74,7 +74,6 @@ fun WeekdayAssignScreen(
     var openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
     var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
     var showAlertDialog by remember { mutableStateOf(false)}
-    // Initialize the array elements to be 0
 
     Scaffold(
         topBar = {
@@ -269,7 +268,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { it.training != Training.CLOSING && it.training != Training.NONE && (it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -422,7 +421,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { it.training != Training.OPENING && it.training != Training.NONE && (it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
