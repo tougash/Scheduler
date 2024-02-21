@@ -70,7 +70,6 @@ fun WeekendAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
-    var showAlertDialog by remember { mutableStateOf(false)}
 
     // Get shiftTimes based on day
     val shiftDay: ShiftTimes = when(dayName) {
@@ -97,7 +96,7 @@ fun WeekendAssignScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            if (shiftIDs[0] == 0 || shiftIDs[1] == 0) showAlertDialog = true else navController.navigateUp()
+                            navController.navigateUp()
                         }
                     ) {
                         Icon(
@@ -170,20 +169,6 @@ fun WeekendAssignScreen(
                 }
             }
         }
-    }
-
-    // Dialog box shows when showAlertDialog is true (which is when there is an empty shift)
-    if (showAlertDialog){
-        AlertDialogForShifts(
-            onDismissRequest = { showAlertDialog = false },
-            onConfirmation = {
-                showAlertDialog = false
-                navController.navigateUp()
-                             },
-            dialogTitle = "Assignment Incomplete",
-            dialogText = "Shift(s) missing an assigned staff member.\nAre you sure you want to exit?",
-            icon = Icons.Filled.Warning,
-        )
     }
 }
 
