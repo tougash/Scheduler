@@ -24,7 +24,7 @@ fun NavGraphSetup(
             StaffListScreen(navController, staffList)
         }
         composable(
-            route = "${Screen.EmployeeEditScreen.route}/{staffId}",
+            route = "${Screen.StaffEditScreen.route}/{staffId}",
             arguments = listOf(
                 navArgument("staffId") { type = NavType.IntType }
             )
@@ -37,6 +37,10 @@ fun NavGraphSetup(
                 -1
             }
             EditScreen(staffId = staffId, navController = navController)
+        }
+        composable(route = Screen.StaffEditScreen.route)
+        {
+            EditScreen(navController = navController)
         }
         composable(route = Screen.CalendarScreen.route)
         {

@@ -2,21 +2,29 @@ package com.example.cmpt395_w24borg
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -31,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextAlign
@@ -50,8 +59,8 @@ fun StaffListScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.tertiary
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 title = {
                     Text(
@@ -59,12 +68,26 @@ fun StaffListScreen(
                         fontSize = 30.sp,
                         modifier = Modifier.padding(8.dp)
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = { navController.navigate(Screen.StaffEditScreen.route, null) },
+                        modifier = Modifier
+                            .padding(end = 25.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PersonAdd,
+                            contentDescription = "Add Staff",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
                 }
             )
         },
         bottomBar = {
             BottomAppBar(
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier
                     .height(55.dp)
             ) {
@@ -77,12 +100,12 @@ fun StaffListScreen(
                             Icon(
                                 Icons.Filled.Groups,
                                 contentDescription = "Staff",
-                                tint = Color(0xFF001D41)
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             ) },
                         label = {
                             Text(
                                 text = "Staff",
-                                color = Color(0xFF001D41)
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             ) },
                         selected = true,
                         enabled = false,
@@ -99,9 +122,13 @@ fun StaffListScreen(
                             Icon(
                                 Icons.Outlined.CalendarMonth,
                                 contentDescription = "Calendar",
-                                tint = Color.Gray
+                                tint = MaterialTheme.colorScheme.secondary
                             ) },
-                        label = { Text(text = "Schedule", color = Color.Gray) },
+                        label = {
+                            Text(
+                                text = "Schedule",
+                                color = MaterialTheme.colorScheme.secondary
+                            ) },
                         selected = navController.currentDestination?.route == Screen.CalendarScreen.route,
                         onClick = {
                             navController.navigate(Screen.CalendarScreen.route) {
@@ -139,7 +166,7 @@ private fun EmployeeCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -160,19 +187,19 @@ private fun EmployeeCard(
                 modifier = Modifier
                     .padding(16.dp),
                 textAlign = TextAlign.Start,
-                color = MaterialTheme.colorScheme.tertiary
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             // when this button is clicked, it leads to the edit screen for that employee
             Button(
-                onClick = { navController.navigate("${Screen.EmployeeEditScreen.route}/$staffId") },
+                onClick = { navController.navigate("${Screen.StaffEditScreen.route}/$staffId") },
                 modifier = Modifier
                     .padding(end = 3.dp),
-                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.surface)
+                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Icon(
-                    Icons.Filled.Edit,
+                    imageVector = Icons.Filled.Edit,
                     contentDescription = "Edit",
-                    tint = MaterialTheme.colorScheme.tertiary
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
         }
