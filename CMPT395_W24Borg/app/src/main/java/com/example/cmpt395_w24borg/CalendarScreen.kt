@@ -111,9 +111,9 @@ fun CalendarScreen(navController: NavController) {
                             Icon(
                                 Icons.Outlined.Groups,
                                 contentDescription = "Staff",
-                                tint = Color.Gray
+                                tint = MaterialTheme.colorScheme.secondary
                             ) },
-                        label = { Text(text = "Staff", color = Color.Gray) },
+                        label = { Text(text = "Staff", color = MaterialTheme.colorScheme.secondary) },
                         selected = navController.currentDestination?.route == Screen.StaffListScreen.route,
                         enabled = true,
                         onClick = {
@@ -253,7 +253,7 @@ fun Day(
             .height(70.dp)
             .padding(1.dp)
             .background(
-                color = if (day.position == DayPosition.MonthDate) MaterialTheme.colorScheme.surface else Color.LightGray
+                color = if (day.position == DayPosition.MonthDate) MaterialTheme.colorScheme.secondaryContainer else Color.LightGray
             )
             .clickable(
                 enabled = day.position == DayPosition.MonthDate,
