@@ -73,6 +73,8 @@ fun WeekdayAssignScreen(
     val dbHelper = DatabaseHelper(context)
     var openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
     var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
+    var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+    var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
 
     Scaffold(
         topBar = {
@@ -121,29 +123,26 @@ fun WeekdayAssignScreen(
                 OpenTitleCard()
             }
             item {
-                DropdownForStaff1(context, staffList, dayName, openingShift)
+                DropdownForStaff1(context, staffList, dayName, previousOpeningIds, openingShift)
             }
             item {
-                DropdownForStaff2(context, staffList, dayName, openingShift)
+                DropdownForStaff2(context, staffList, dayName, previousOpeningIds, openingShift)
             }
             item {
                 CloseTitleCard()
             }
             item {
-                DropdownForStaff3(context, staffList, dayName, closingShift)
+                DropdownForStaff3(context, staffList, dayName, previousClosingIds, closingShift)
             }
             item {
-                DropdownForStaff4(context, staffList, dayName, closingShift)
+                DropdownForStaff4(context, staffList, dayName, previousClosingIds, closingShift)
             }
             item {
                 Button(
                     onClick = {
-                        if (openingShift[0] == 0 && openingShift[1] == 0 && closingShift[0] == 0 && closingShift[1] == 0) { //set default IDs to 0?
-                            Toast.makeText(context, "Please select at least one staff", Toast.LENGTH_SHORT).show()
-                        } else {
-                            saveAssignedShift(openingShift[0], openingShift[1], closingShift[0], closingShift[1], calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                        }
+                        saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+                        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                        navController.navigateUp()
                     },
                     modifier = Modifier
                         .wrapContentSize()
@@ -162,31 +161,46 @@ fun WeekdayAssignScreen(
 }
 
 private fun saveAssignedShift(
-    openingShift1: Int,
-    openingShift2: Int,
-    closingShift1: Int,
-    closingShift2: Int,
-    calendarDate: String,
-    dbHelper: DatabaseHelper
+    openingShift: IntArray, closingShift: IntArray,
+    previousOpeningIds: MutableList<Int>, previousClosingIds: MutableList<Int>,
+    calendarDate: String, dbHelper: DatabaseHelper
 ) {
-    // can see these print statements in Logcat for testing
-    println("Opening IDs: " + openingShift1 + ", " + openingShift2)
-    println("Closing IDs: " + closingShift1 + ", " + closingShift2)
-    println(calendarDate)
-
-    // Not finished testing:
     val db = dbHelper.writableDatabase
-    if (openingShift1 != 0) {
-        dbHelper.insertShift(db, openingShift1, calendarDate,"open")
+
+    // remove shifts if applicable
+    if (previousOpeningIds[0] != 0) {
+        dbHelper.removeShift(db, previousOpeningIds[0], calendarDate, "open")
+        // reset the variable now that the shift is removed
+        previousOpeningIds[0] = 0
     }
-    if (openingShift2 != 0) {
-        dbHelper.insertShift(db, openingShift2, calendarDate,"open")
+    if (previousOpeningIds[1] != 0) {
+        dbHelper.removeShift(db, previousOpeningIds[1], calendarDate, "open")
+        // reset the variable now that the shift is removed
+        previousOpeningIds[1] = 0
     }
-    if (closingShift1 != 0) {
-        dbHelper.insertShift(db, closingShift1, calendarDate, "close")
+    if (previousClosingIds[0] != 0) {
+        dbHelper.removeShift(db, previousClosingIds[0], calendarDate, "close")
+        // reset the variable now that the shift is removed
+        previousClosingIds[0] = 0
     }
-    if (closingShift2 != 0) {
-        dbHelper.insertShift(db, closingShift2, calendarDate,"close")
+    if (previousClosingIds[1] != 0) {
+        dbHelper.removeShift(db, previousClosingIds[1], calendarDate, "close")
+        // reset the variable now that the shift is removed
+        previousClosingIds[1] = 0
+    }
+
+    // add shifts if applicable
+    if (openingShift[0] != 0) {
+        dbHelper.insertShift(db, openingShift[0], calendarDate,"open")
+    }
+    if (openingShift[1] != 0) {
+        dbHelper.insertShift(db, openingShift[1], calendarDate,"open")
+    }
+    if (closingShift[0] != 0) {
+        dbHelper.insertShift(db, closingShift[0], calendarDate, "close")
+    }
+    if (closingShift[1] != 0) {
+        dbHelper.insertShift(db, closingShift[1], calendarDate,"close")
     }
 }
 
@@ -242,7 +256,7 @@ private fun OpenTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, day:String, shiftMembers:IntArray) {
+private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, day:String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -291,6 +305,15 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
+            DropdownMenuItem(
+                text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    previousOpeningShiftIDs[0] = shiftMembers[0]
+                    shiftMembers[0] = 0
+                }
+            )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -307,7 +330,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, day: String, shiftMembers:IntArray) {
+private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, day: String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -335,7 +358,6 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
         }
     }
 
-
     Box( // container
         modifier = Modifier
             .fillMaxSize()
@@ -357,6 +379,15 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
+            DropdownMenuItem(
+                text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    previousOpeningShiftIDs[1] = shiftMembers[1]
+                    shiftMembers[1] = 0
+                }
+            )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -395,7 +426,7 @@ private fun CloseTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, day:String, shiftMembers:IntArray) {
+private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, day:String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_CLOSE
@@ -445,6 +476,15 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
+            DropdownMenuItem(
+                text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    previousClosingShiftIDs[0] = shiftMembers[0]
+                    shiftMembers[0] = 0
+                }
+            )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
@@ -461,7 +501,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, day: String, shiftMembers:IntArray) {
+private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_CLOSE
@@ -509,7 +549,16 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
-        ) {
+        ) {DropdownMenuItem(
+            text = { Text(text = "Remove shift assignment (You must save afterwards!)") },
+            onClick = {
+                selected = null
+                expanded = false
+                previousClosingShiftIDs[1] = shiftMembers[1]
+                shiftMembers[1] = 0
+            }
+        )
+
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
                     text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
