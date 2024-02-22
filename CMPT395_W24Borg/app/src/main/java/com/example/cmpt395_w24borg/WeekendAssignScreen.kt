@@ -148,7 +148,8 @@ fun WeekendAssignScreen(
                     onClick = {
                         saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
                         Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                    },
+                        navController.navigateUp()
+                              },
                     modifier = Modifier
                         .wrapContentSize()
                         .padding(16.dp),
@@ -170,27 +171,17 @@ private fun saveAssignedShift(
     calendarDate: String, dbHelper: DatabaseHelper
 ) {
     val db = dbHelper.writableDatabase
-
-    println("Before removing shift in DropdownForStaff2 - shiftIDs[1] should be 0: ${shiftIDs[1]}, previousShiftIDs[1] should not be 0: ${previousShiftIDs[1]}")
-
     // remove shifts if id is 0 and there is a previous shift id
-     if (shiftIDs[0] == 0) {
-        if (previousShiftIDs[0] != 0) {
-            dbHelper.removeShift(db, previousShiftIDs[0], calendarDate, "full")
-            // reset the variable now that the shift is removed
-            previousShiftIDs[0] = 0
-        }
+    if (previousShiftIDs[0] != 0) {
+        dbHelper.removeShift(db, previousShiftIDs[0], calendarDate, "full")
+        // reset the variable now that the shift is removed
+        previousShiftIDs[0] = 0
+    }
+     if (previousShiftIDs[1] != 0) {
+         dbHelper.removeShift(db, previousShiftIDs[1], calendarDate, "full")
+         // reset the variable now that the shift is removed
+         previousShiftIDs[1] = 0
      }
-     if (shiftIDs[1] == 0) {
-         if (previousShiftIDs[1] != 0) {
-             dbHelper.removeShift(db, previousShiftIDs[1], calendarDate, "full")
-             // reset the variable now that the shift is removed
-             previousShiftIDs[1] = 0
-         }
-     }
-
-    println("After removing shift in DropdownForStaff2 - shiftIDs[1] should be 0: ${shiftIDs[1]}, previousShiftIDs[1] should be 0: ${previousShiftIDs[1]}")
-
     // add shifts if id is not 0, dbHelper will ensure shift exists first
     if (shiftIDs[0] != 0) {
         dbHelper.insertShift(db, shiftIDs[0], calendarDate,"full")
