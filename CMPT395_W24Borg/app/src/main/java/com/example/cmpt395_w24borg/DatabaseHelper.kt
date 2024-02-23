@@ -210,10 +210,10 @@ class DatabaseHelper(context: Context) :
         db.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
     }
 
-    fun readStaffTable(): ArrayList<StaffMember>? {
+    fun readStaffTable(): List<StaffMember>? {
         val db = this.readableDatabase
         val cursorForStaff: Cursor = db.rawQuery("SELECT * FROM $TABLE_STAFF", null)
-        val staffList: ArrayList<StaffMember> = ArrayList()
+        var staffList: ArrayList<StaffMember> = ArrayList()
 
         // Get column index values
         val idColIndex = cursorForStaff.getColumnIndex(COLUMN_ID)
@@ -255,7 +255,16 @@ class DatabaseHelper(context: Context) :
         }
         cursorForStaff.close()
         db.close()
-        return staffList
+
+        var sortedStaffList: List<StaffMember> = ArrayList<StaffMember>()
+        // Sort the staff list alphabetically starting with active staff
+        val sortedActiveStaff = staffList.filter { it.status == "active" }
+            .sortedBy { it.fName }
+        val sortedInactiveStaff = staffList.filter { it.status == "inactive" }
+            .sortedBy { it.fName }
+        sortedStaffList = sortedActiveStaff + sortedInactiveStaff // Keep inactive staff at the end of the list
+
+        return sortedStaffList
     }
 
     // Add staff member object availability
