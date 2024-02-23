@@ -4,7 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +55,8 @@ import com.example.cmpt395_w24borg.objects.StaffMember
 @Composable
 fun StaffListScreen(
     navController: NavController,
-    staffList:List<StaffMember>) {
+    staffList:List<StaffMember>
+) {
 
     // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
@@ -101,12 +105,14 @@ fun StaffListScreen(
                                 Icons.Filled.Groups,
                                 contentDescription = "Staff",
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) },
+                            )
+                        },
                         label = {
                             Text(
                                 text = "Staff",
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) },
+                            )
+                        },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -123,12 +129,14 @@ fun StaffListScreen(
                                 Icons.Outlined.CalendarMonth,
                                 contentDescription = "Calendar",
                                 tint = MaterialTheme.colorScheme.secondary
-                            ) },
+                            )
+                        },
                         label = {
                             Text(
                                 text = "Schedule",
                                 color = MaterialTheme.colorScheme.secondary
-                            ) },
+                            )
+                        },
                         selected = navController.currentDestination?.route == Screen.CalendarScreen.route,
                         onClick = {
                             navController.navigate(Screen.CalendarScreen.route) {
@@ -151,22 +159,26 @@ fun StaffListScreen(
         ) {
             // iterates through the names in staffList
             itemsIndexed(staffList) { index, item ->
-                EmployeeCard(staffMemberToShow = staffList[index], staffId = staffList[index].id, navController = navController)
+                StaffCard(
+                    staffMemberToShow = staffList[index],
+                    staffId = staffList[index].id,
+                    navController = navController
+                )
             }
         }
     }
 }
 
 @Composable
-// displays an employee
-private fun EmployeeCard(
+// displays a staff member
+private fun StaffCard(
     staffMemberToShow: StaffMember,
     staffId: Int,
     navController: NavController
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -175,31 +187,26 @@ private fun EmployeeCard(
         shape = RectangleShape
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        )
-
-        {
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+        ) {
             Text(
                 text = "${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}",
                 fontSize = 21.sp,
-                modifier = Modifier
-                    .padding(16.dp),
+                modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onTertiaryContainer
             )
             // when this button is clicked, it leads to the edit screen for that employee
             Button(
                 onClick = { navController.navigate("${Screen.StaffEditScreen.route}/$staffId") },
-                modifier = Modifier
-                    .padding(end = 3.dp),
-                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
+                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.tertiaryContainer)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = "Edit",
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )
             }
         }
