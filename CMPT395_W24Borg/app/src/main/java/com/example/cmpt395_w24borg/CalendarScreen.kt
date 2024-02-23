@@ -253,7 +253,7 @@ fun Day(
             .height(70.dp)
             .padding(1.dp)
             .background(
-                color = if (day.position == DayPosition.MonthDate) MaterialTheme.colorScheme.secondaryContainer else Color.LightGray
+                color = if (day.position == DayPosition.MonthDate) MaterialTheme.colorScheme.tertiaryContainer else Color.LightGray
             )
             .clickable(
                 enabled = day.position == DayPosition.MonthDate,
@@ -300,7 +300,7 @@ fun Day(
                             .fillMaxWidth()
                             .height(4.dp)
                             .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .background(MaterialTheme.colorScheme.tertiary)
                     )
                 }
 
@@ -310,7 +310,7 @@ fun Day(
                             .fillMaxWidth()
                             .height(4.dp)
                             .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                            .background(MaterialTheme.colorScheme.onTertiaryContainer)
                     )
                 }
 
@@ -320,7 +320,7 @@ fun Day(
                             .fillMaxWidth()
                             .height(4.dp)
                             .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .background(MaterialTheme.colorScheme.onTertiaryContainer)
                     )
                 }
             }

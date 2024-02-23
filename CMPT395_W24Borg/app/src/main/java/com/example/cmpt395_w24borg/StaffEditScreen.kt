@@ -1,8 +1,10 @@
 package com.example.cmpt395_w24borg
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
-import androidx.compose.foundation.BorderStroke
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -29,11 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 
@@ -58,9 +61,19 @@ import com.example.cmpt395_w24borg.objects.StaffMember
 @Composable
 fun EditScreen(
     staffId: Int? = null, // makes the passing of the staffId optional for if we're just adding a staff member instead
-    navController: NavController)
+    navController: NavController
+)
 {
     val context = LocalContext.current
+    var firstName by remember { mutableStateOf("") }; var isFirstNameError by remember { mutableStateOf(true) }
+    var prefName by remember { mutableStateOf("") }; var isPrefNameError by remember { mutableStateOf(true) }
+    var lastName by remember { mutableStateOf("") }; var isLastNameError by remember { mutableStateOf(true) }
+    var email by remember { mutableStateOf("") }; var isEmailError by remember { mutableStateOf(true) }
+    var phone by remember { mutableStateOf("") }; var isPhoneError by remember { mutableStateOf(true) }
+    var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
+    var openTraining by remember { mutableStateOf(false) }
+    var closeTraining by remember { mutableStateOf(false) }
+    var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
 
     Scaffold(
         topBar = {
@@ -94,17 +107,40 @@ fun EditScreen(
                     )
                 } },
                 actions = {
-                    IconButton(
-                        onClick = { /*TODO*/ },
-                        modifier = Modifier
-                            .padding(end = 25.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Save,
-                            contentDescription = "Save",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(30.dp)
-                        )
+                    if (staffId != null) { ///////////////////////////////////////////////////////// EDITING A STAFF MEMBER
+                        IconButton(
+                            onClick = { /*TODO*/ },
+                            modifier = Modifier
+                                .padding(end = 25.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Save,
+                                contentDescription = "Save",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    } else { /////////////////////////////////////////////////////////////////////// ADDING A STAFF MEMBER
+                        IconButton(
+                            onClick = {
+                                if (!isFirstNameError && !isPrefNameError && !isLastNameError &&
+                                    !isEmailError && !isPhoneError) {
+                                    AddStaffMember(context, firstName, prefName, lastName, email, phone,
+                                    availability, openTraining, closeTraining)
+                                    navController.navigateUp()
+                                    Toast.makeText(context, "$prefName $lastName has been added!", Toast.LENGTH_LONG).show()
+                                }
+                                      else { isValid = false } },
+                            modifier = Modifier
+                                .padding(end = 25.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AddCircleOutline,
+                                contentDescription = "Add",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
                     }
                 }
             )
@@ -115,7 +151,6 @@ fun EditScreen(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
-                //.padding(vertical = 1.dp),
             contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -128,31 +163,59 @@ fun EditScreen(
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                FirstNameField()
+                FirstNameField( { value ->
+                    firstName = value
+                },
+                onValidationError = { isError ->
+                    isFirstNameError = isError
+                } )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                PreferredNameField()
+                PreferredNameField(context, {
+                    value -> prefName = value
+                },
+                    onValidationError = { isError ->
+                        isPrefNameError = isError
+                    } )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                LastNameField()
+                LastNameField({ value ->
+                    lastName = value
+                },
+                    onValidationError = { isError ->
+                        isLastNameError = isError
+                    } )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                EmailField()
+                EmailField({ value ->
+                    email = value
+                },
+                    onValidationError = { isError ->
+                        isEmailError = isError
+                    } )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                PhoneField()
+                PhoneField({ value ->
+                    phone = value
+                },
+                    onValidationError = { isError ->
+                        isPhoneError = isError
+                    } )
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 AvailabilityTitleCard()
             }
             item {
-                if (staffId != null) {AvailabilityCard(staffId, context)}
-                else {NewAvailabilityCard(context)}
+                if (staffId != null) {AvailabilityCard(staffId, context)} ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
+                else {                                                    ////////////////////////// AVAILABILITY CARD WHEN ADDING A STAFF MEMBER
+                    NewAvailabilityCard(context) { newAvailability ->
+                    availability = newAvailability
+                } }
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -160,10 +223,111 @@ fun EditScreen(
             }
             item {
                 if (staffId != null) {TrainingStatus(staffId, context)}
-                else {NewTrainingStatus(context)}
+                else {NewTrainingStatus(
+                    newOpenTrain = { isChecked ->
+                        openTraining = isChecked
+                    },
+                    newCloseTrain = { isChecked ->
+                        closeTraining = isChecked
+                    }
+                ) }
             }
         }
     }
+    if (!isValid) {
+        ErrorDialogBox(onDismiss = { isValid = true })
+    }
+}
+
+// this function will add the new staff member to the database
+private fun AddStaffMember(
+    context: Context,
+    firstName: String,
+    prefName: String,
+    lastName: String,
+    email: String,
+    phone: String,
+    availability: List<Boolean>,
+    canOpen: Boolean,
+    canClose: Boolean
+): String {
+    val dbHelper = DatabaseHelper(context)
+    val dbWrite = dbHelper.writableDatabase
+
+    val trainStatus = when {
+        canOpen && canClose -> "both"
+        canOpen -> "opening"
+        canClose -> "closing"
+        else -> "none"
+    }
+
+    try {
+        val staffMemberDetails = ContentValues().apply {
+            put(DatabaseHelper.COLUMN_FIRST_NAME, firstName)
+            put(DatabaseHelper.COLUMN_PREFERRED_NAME, prefName)
+            put(DatabaseHelper.COLUMN_LAST_NAME, lastName)
+            put(DatabaseHelper.COLUMN_EMAIL, email)
+            put(DatabaseHelper.COLUMN_PHONE, phone)
+            put(DatabaseHelper.COLUMN_TRAINING, trainStatus)
+            put(DatabaseHelper.COLUMN_STATUS, "active")
+        }
+
+        // the variable is newStaffId because inserting will auto-generate a new staff ID
+        val newStaffId = dbWrite.insert(DatabaseHelper.TABLE_STAFF, null, staffMemberDetails)
+
+        val staffAvailability = ContentValues().apply {
+            put(DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID, newStaffId)
+            put(DatabaseHelper.COLUMN_SUN, if (availability[10]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_M_OPEN, if (availability[0]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_M_CLOSE, if (availability[5]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_T_OPEN, if (availability[1]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_T_CLOSE, if (availability[6]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_W_OPEN, if (availability[2]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_W_CLOSE, if (availability[7]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_TH_OPEN, if (availability[3]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_TH_CLOSE, if (availability[8]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_F_OPEN, if (availability[4]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_F_CLOSE, if (availability[9]) "yes" else "no")
+            put(DatabaseHelper.COLUMN_SAT, if (availability[11]) "yes" else "no")
+        }
+        dbWrite.insert(DatabaseHelper.TABLE_AVAILABILITY_DAYS, null, staffAvailability)
+    } catch (e: Exception) {
+        Log.e("AddStaffMember", "Error inserting staff member: ${e.message}")
+    } finally {
+        dbWrite.close()
+    }
+/*
+    println("first name: $firstName\npref name: $prefName\nlast name: $lastName\nemail: $email\nphone: $phone")
+    println("availability:")
+    availability.forEachIndexed { index, isAvailable ->
+        println("Index ${index}: $isAvailable") }
+    println("")
+    println("training status: $trainStatus")
+*/
+
+    return prefName
+}
+
+// this will pop up a dialog box for when the fields aren't all filled in
+@Composable
+private fun ErrorDialogBox(onDismiss: () -> Unit) {
+
+    AlertDialog(
+        title = {
+            Text("Invalid Information")
+        },
+        text = {
+            Text("Please fill out the fields with the required information.")
+        },
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text("OK", color = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+    )
 }
 
 @Composable
@@ -187,22 +351,29 @@ private fun InfoTitleCard() {
     }
 }
 
+// this function will check if the name is valid (doesn't contain special characters/symbols)
+private fun nameIsValid(name: String): Boolean {
+    val nameRegex = "[a-zA-Z]+(['-][a-zA-Z]+)*( [a-zA-Z]+(['-][a-zA-Z]+)*)*".toRegex()
+    return name.matches(nameRegex)
+}
+
 @Composable
-private fun FirstNameField() {
+private fun FirstNameField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
+    var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
         value = text,
         onValueChange = { newText ->
-            text = newText.trimStart { it == ' ' }.trimEnd { it == ' ' } // disallows leading and trailing spaces
-            isError = !text.isNotEmpty()
+            text = newText.trimStart { it == ' ' }
+            isError = text.isEmpty() || !nameIsValid(text)
+            onValueChange(text)
+            onValidationError(isError)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
-            unfocusedTextColor = Color.Gray,
-            focusedTextColor = MaterialTheme.colorScheme.tertiary,
+            focusedTextColor = Color.Black,
             cursorColor = MaterialTheme.colorScheme.tertiary,
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -214,29 +385,48 @@ private fun FirstNameField() {
         ),
         isError = isError,
         supportingText = {
-            if (isError) {
-                Text("This field is required", color = MaterialTheme.colorScheme.error)
+            if (isError && text.isEmpty()) {
+                Text("This field is required.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && !nameIsValid(text)) {
+                Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("First Name", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
+// this function checks whether or not a preferred name already exists in the staff list
+private fun nameExists(name: String, context: Context): Boolean {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForPrefName: Cursor = db.rawQuery(
+        "SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_PREFERRED_NAME}='$name'",
+        null
+    )
+
+    if (cursorForPrefName.moveToFirst()) {
+        return true
+    } else {
+        return false
+    }
+}
+
 @Composable
-private fun PreferredNameField() {
-    var text by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
+private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
         value = text,
         onValueChange = { newText ->
-            text = newText.trimStart { it == ' ' }.trimEnd { it == ' ' } // disallows leading and trailing spaces
-            isError = !text.isNotEmpty()
+            text = newText.trimStart { it == ' ' }
+            isError = text.isEmpty() || !nameIsValid(text) || nameExists(text.trim(), context)
+            onValueChange(text)
+            onValidationError(isError)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, keyboardType = KeyboardType.Ascii),
         colors = TextFieldDefaults.colors(
-            unfocusedTextColor = Color.Gray,
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
             cursorColor = MaterialTheme.colorScheme.tertiary,
             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -249,8 +439,13 @@ private fun PreferredNameField() {
         ),
         isError = isError,
         supportingText = {
-            if (isError) {
-                Text("This field is required", color = MaterialTheme.colorScheme.error)
+            if (isError && text.isEmpty()) {
+                Text("This field is required.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && !nameIsValid(text)) {
+                Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && nameExists(text.trim(), context)) {
+                Text("Another staff member already has this\npreferred name. Please select another\npreferred name.",
+                    color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("Preferred Name", color = MaterialTheme.colorScheme.tertiary) }
@@ -258,20 +453,21 @@ private fun PreferredNameField() {
 }
 
 @Composable
-private fun LastNameField() {
-    var text by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
+private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
         value = text,
         onValueChange = { newText ->
-            text = newText.trimStart { it == ' ' }.trimEnd { it == ' ' } // disallows leading and trailing spaces
-            isError = !text.isNotEmpty()
+            text = newText.trimStart { it == ' ' }
+            isError = text.isEmpty() || !nameIsValid(text)
+            onValueChange(text)
+            onValidationError(isError)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
-            unfocusedTextColor = Color.Gray,
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
             cursorColor = MaterialTheme.colorScheme.tertiary,
             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -284,8 +480,10 @@ private fun LastNameField() {
         ),
         isError = isError,
         supportingText = {
-            if (isError) {
-                Text("This field is required", color = MaterialTheme.colorScheme.error)
+            if (isError && text.isEmpty()) {
+                Text("This field is required.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && !nameIsValid(text)) {
+                Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("Last Name", color = MaterialTheme.colorScheme.tertiary) }
@@ -293,20 +491,23 @@ private fun LastNameField() {
 }
 
 // function to check if the email address is valid
-fun isValidEmail(email: String): Boolean {
+private fun isValidEmail(email: String): Boolean {
     val emailRegex = "[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+".toRegex()
     return email.matches(emailRegex)
 }
+
 @Composable
-private fun EmailField() {
-    var text by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
+private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
         value = text,
         onValueChange = { newText ->
-            text = newText.trimStart { it == ' ' } // disallows leading and trailing spaces
-            isError = !(text.isNotEmpty() && isValidEmail(text))
+            text = newText.trimStart { it == ' ' }
+            isError = text.isNotEmpty() && !isValidEmail(text)
+            onValueChange(text)
+            onValidationError(isError)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -324,7 +525,9 @@ private fun EmailField() {
         isError = isError,
         supportingText = {
             if (isError) {
-                Text("Format must follow example@email.com", color = MaterialTheme.colorScheme.error)
+                Text("Please follow the required email format.", color = MaterialTheme.colorScheme.error)
+            } else {
+                Text("Format: example@email.com")
             }
         },
         label = { Text("Email Address", color = MaterialTheme.colorScheme.tertiary) }
@@ -332,17 +535,19 @@ private fun EmailField() {
 }
 
 @Composable
-private fun PhoneField() {
-    var text by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
+private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
         value = text,
         onValueChange = { newText ->
             text = newText.trimStart { it == ' ' }.trimEnd { it == ' ' } // disallows leading and trailing spaces
-            if (text.length == 10) {
+            if (text.length == 10 && text.isDigitsOnly()) { // length must be 10 and must be digits only
                 isError = false
             } else {isError = true}
+            onValueChange(text)
+            onValidationError(isError)
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -354,12 +559,13 @@ private fun PhoneField() {
             focusedIndicatorColor = MaterialTheme.colorScheme.primary,
             unfocusedIndicatorColor = MaterialTheme.colorScheme.primary,
             disabledTextColor = Color.Gray,
-            errorTextColor = Color.Red
+            errorContainerColor = MaterialTheme.colorScheme.errorContainer,
+            errorTextColor = MaterialTheme.colorScheme.error
         ),
         isError = isError,
         supportingText = {
             if (isError) {
-                Text("10 digits required for Phone Number", color = MaterialTheme.colorScheme.error)
+                Text("10 digits are required for a phone number.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("Phone Number", color = MaterialTheme.colorScheme.tertiary) }
@@ -376,8 +582,7 @@ private fun AvailabilityTitleCard() {
         modifier = Modifier
             .padding(bottom = 1.dp)
             .fillMaxWidth(),
-        shape = RectangleShape,
-        //border = BorderStroke(1.dp, Color.LightGray)
+        shape = RectangleShape
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
@@ -409,9 +614,7 @@ private fun TrainingTitleCard() {
 
 // EMPTY availability checkboxes if adding a new staff member
 @Composable
-private fun NewAvailabilityCard(context: Context) {
-    val dbHelper: DatabaseHelper = DatabaseHelper(context)
-    val db = dbHelper.readableDatabase
+private fun NewAvailabilityCard(context: Context, newAvailability: (List<Boolean>) -> Unit) {
 
     // creation of checkboxes
     val openCheckboxes = listOf("MondayOpen", "TuesdayOpen",
@@ -421,9 +624,9 @@ private fun NewAvailabilityCard(context: Context) {
     val fullDayCheckboxes = listOf("Sunday", "Saturday")
 
     // allows for interaction with checkboxes
-    val openCheckState = remember { MutableList(openCheckboxes.size) { mutableStateOf(false) } }
-    val closeCheckState = remember { MutableList(closeCheckboxes.size) { mutableStateOf(false) } }
-    val fullCheckState = remember { MutableList(fullDayCheckboxes.size) { mutableStateOf(false) } }
+    val openCheckState = rememberSaveable { MutableList(openCheckboxes.size) { mutableStateOf(false) } }
+    val closeCheckState = rememberSaveable { MutableList(closeCheckboxes.size) { mutableStateOf(false) } }
+    val fullCheckState = rememberSaveable { MutableList(fullDayCheckboxes.size) { mutableStateOf(false) } }
 
     Card(
         // container for the availability
@@ -433,8 +636,7 @@ private fun NewAvailabilityCard(context: Context) {
         modifier = Modifier
             .padding(top = 1.dp, bottom = 1.dp)
             .fillMaxWidth(),
-        shape = RectangleShape,
-        //border = BorderStroke(0.1.dp, Color.Gray)
+        shape = RectangleShape
     ) {
         Spacer(modifier = Modifier.height(5.dp))
 
@@ -527,14 +729,19 @@ private fun NewAvailabilityCard(context: Context) {
     val fullSaturday = fullDayCheckboxes.indexOf("Saturday"); val fullSaturdayAvail = fullCheckState[fullSaturday].value
     val fullSunday = fullDayCheckboxes.indexOf("Sunday"); val fullSundayAvail = fullCheckState[fullSunday].value
 
+    val availData = mutableListOf<Boolean>()
+    availData.addAll(openCheckState.map { it.value })
+    availData.addAll(closeCheckState.map { it.value })
+    availData.addAll(fullCheckState.map { it.value })
+    newAvailability(availData)
+
     // Check if any changes are made to the availability checkboxes, then update database if needed
     // For later: the update database code can go here when we get to editing availability. Use the variables above to get updated states
     // For later: save button once we can change availability
-    dbHelper.close()
 }
 
 @Composable
-// this card holds the checkboxes for an Employee's availability
+// this card holds the checkboxes for a staff member's availability
 private fun AvailabilityCard(staffId: Int, context: Context) {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
@@ -752,11 +959,9 @@ private fun GetStaffName(
 }
 
 @Composable
-private fun NewTrainingStatus(context: Context) {
-    val openCheckState = remember { mutableStateOf(false) }
-    val closeCheckState = remember { mutableStateOf(false) }
-    val dbHelper: DatabaseHelper = DatabaseHelper(context)
-    val db = dbHelper.readableDatabase
+private fun NewTrainingStatus(newOpenTrain: (Boolean) -> Unit, newCloseTrain: (Boolean) -> Unit) {
+    val openCheckState = rememberSaveable { mutableStateOf(false) }
+    val closeCheckState = rememberSaveable { mutableStateOf(false) }
 
     Card(
         // container for the availability
@@ -766,15 +971,17 @@ private fun NewTrainingStatus(context: Context) {
         modifier = Modifier
             .padding(top = 1.dp)
             .fillMaxWidth(),
-        shape = RectangleShape,
-        //border = BorderStroke(0.1.dp, Color.Gray)
+        shape = RectangleShape
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
                 checked = openCheckState.value,
-                onCheckedChange = { isChecked -> openCheckState.value = isChecked }
+                onCheckedChange = { isChecked ->
+                    openCheckState.value = isChecked
+                    newOpenTrain(isChecked)
+                }
             )
             Text("Able to Open")
         }
@@ -783,7 +990,11 @@ private fun NewTrainingStatus(context: Context) {
         ) {
             Checkbox(
                 checked = closeCheckState.value,
-                onCheckedChange = { isChecked -> closeCheckState.value = isChecked }
+                onCheckedChange = {
+                    isChecked ->
+                    closeCheckState.value = isChecked
+                    newCloseTrain(isChecked)
+                }
             )
             Text("Able to Close")
         }
