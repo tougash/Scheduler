@@ -1,6 +1,7 @@
 package com.example.cmpt395_w24borg
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -12,9 +13,13 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun NavGraphSetup(
-    navController: NavHostController,
-    staffList:List<StaffMember>
+    navController: NavHostController
 ) {
+    val context = LocalContext.current
+    val dBHelper = DatabaseHelper(context)
+    var staffList: List<StaffMember> = ArrayList<StaffMember>()
+    staffList = dBHelper.readStaffTable()!! // Retrieve list of staff sorted already
+
     NavHost(
         navController = navController,
         startDestination = Screen.CalendarScreen.route
@@ -37,10 +42,12 @@ fun NavGraphSetup(
                 -1
             }
             EditScreen(staffId = staffId, navController = navController)
+            staffList = dBHelper.readStaffTable()!! // Each time the edit screen is accessed the staff list is "refreshed"
         }
         composable(route = Screen.StaffEditScreen.route)
         {
             EditScreen(navController = navController)
+            staffList = dBHelper.readStaffTable()!! // Each time the edit screen is accessed the staff list is "refreshed"
         }
         composable(route = Screen.CalendarScreen.route)
         {
