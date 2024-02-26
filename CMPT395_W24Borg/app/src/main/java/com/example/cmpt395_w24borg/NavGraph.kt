@@ -41,7 +41,7 @@ fun NavGraphSetup(
             } else {
                 -1
             }
-            EditScreen(staffId = staffId, navController = navController)
+            EditScreen(staffId = staffId, navController = navController, staffList)
             staffList = dBHelper.readStaffTable()!! // Each time the edit screen is accessed the staff list is "refreshed"
         }
         composable(route = Screen.StaffEditScreen.route)

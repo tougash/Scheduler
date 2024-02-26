@@ -39,6 +39,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,12 +57,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditScreen(
     staffId: Int? = null, // makes the passing of the staffId optional for if we're just adding a staff member instead
-    navController: NavController
+    navController: NavController,
+    staffList: List<StaffMember>? = null // optional: not passed if just adding a staff member
 )
 {
     val context = LocalContext.current
@@ -74,6 +77,31 @@ fun EditScreen(
     var openTraining by remember { mutableStateOf(false) }
     var closeTraining by remember { mutableStateOf(false) }
     var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
+
+    // Only for editing a staff member
+    var changesMade by remember { mutableStateOf(false) } // checks if a change is made
+    var staffToEdit: StaffMember? = null // will remain null if just adding a staff member
+    if (staffList != null) {
+        if (staffId != null) {
+            // If editing an existing staff member, get staff member whose details are to be edited/viewed
+            for (s:StaffMember in staffList) {
+                if(s.id == staffId) {
+                    staffToEdit = s
+
+                    // Observe changes in state/input fields and update changesMade accordingly
+                    DisposableEffect(firstName, prefName, lastName, phone, email) {
+                        changesMade = (firstName != staffToEdit.fName ||
+                                prefName != staffToEdit.pName ||
+                                lastName != staffToEdit.lName ||
+                                phone != staffToEdit.phone ||
+                                email != staffToEdit.email)
+                        onDispose { }
+                    }
+                    break;
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -109,9 +137,14 @@ fun EditScreen(
                 actions = {
                     if (staffId != null) { ///////////////////////////////////////////////////////// EDITING A STAFF MEMBER
                         IconButton(
-                            onClick = { /*TODO*/ },
+                            onClick = {
+                                if (staffToEdit != null && changesMade) {
+                                    saveStaffMemberEdits(context, firstName, prefName, lastName, email, phone,
+                                        availability, openTraining, closeTraining, staffToEdit)
+                                } },
                             modifier = Modifier
-                                .padding(end = 25.dp)
+                                .padding(end = 25.dp),
+                            enabled = changesMade, // Enabled only if changes have been made
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Save,
@@ -168,7 +201,8 @@ fun EditScreen(
                 },
                 onValidationError = { isError ->
                     isFirstNameError = isError
-                } )
+                },
+                    staffToEdit?.fName )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -177,7 +211,8 @@ fun EditScreen(
                 },
                     onValidationError = { isError ->
                         isPrefNameError = isError
-                    } )
+                    },
+                    staffToEdit?.pName )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -186,7 +221,8 @@ fun EditScreen(
                 },
                     onValidationError = { isError ->
                         isLastNameError = isError
-                    } )
+                    },
+                    staffToEdit?.lName )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -195,7 +231,8 @@ fun EditScreen(
                 },
                     onValidationError = { isError ->
                         isEmailError = isError
-                    } )
+                    },
+                    staffToEdit?.email )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -204,7 +241,8 @@ fun EditScreen(
                 },
                     onValidationError = { isError ->
                         isPhoneError = isError
-                    } )
+                    },
+                    staffToEdit?.phone )
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -308,6 +346,33 @@ private fun AddStaffMember(
     return prefName
 }
 
+private fun saveStaffMemberEdits (
+    context: Context,
+    firstName: String,
+    prefName: String,
+    lastName: String,
+    email: String,
+    phone: String,
+    availability: List<Boolean>,
+    canOpen: Boolean,
+    canClose: Boolean,
+    staffToEdit: StaffMember
+): String {
+    val dbHelper = DatabaseHelper(context)
+    val dbWrite = dbHelper.writableDatabase
+    val contentValues = ContentValues()
+
+    if (firstName != staffToEdit.fName) {
+        println("First name is:" + firstName)
+        //contentValues.put(DatabaseHelper.COLUMN_FIRST_NAME, firstName.toString())
+    }
+    // TODO: Finish saves for input fields
+
+    // TODO: Finish saves for training and availability
+
+    return prefName
+}
+
 // this will pop up a dialog box for when the fields aren't all filled in
 @Composable
 private fun ErrorDialogBox(onDismiss: () -> Unit) {
@@ -358,8 +423,12 @@ private fun nameIsValid(name: String): Boolean {
 }
 
 @Composable
-private fun FirstNameField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun FirstNameField(
+    onValueChange: (String) -> Unit,
+    onValidationError: (Boolean) -> Unit,
+    currentFName: String?
+) {
+    var text by rememberSaveable { mutableStateOf(currentFName ?: "") }
     var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
@@ -412,8 +481,8 @@ private fun nameExists(name: String, context: Context): Boolean {
 }
 
 @Composable
-private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit, currentPName: String?) {
+    var text by rememberSaveable { mutableStateOf(currentPName ?: "") }
     var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
@@ -453,8 +522,8 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
 }
 
 @Composable
-private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit, currentLName: String?) {
+    var text by rememberSaveable { mutableStateOf(currentLName ?: "") }
     var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
@@ -497,8 +566,8 @@ private fun isValidEmail(email: String): Boolean {
 }
 
 @Composable
-private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit, currentEmail: String?) {
+    var text by rememberSaveable { mutableStateOf(currentEmail ?: "") }
     var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
@@ -535,8 +604,8 @@ private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Bool
 }
 
 @Composable
-private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Boolean) -> Unit, currentPhone: String?) {
+    var text by rememberSaveable { mutableStateOf(currentPhone ?: "") }
     var isError by rememberSaveable { mutableStateOf(false) }
 
     TextField(
