@@ -109,6 +109,10 @@ class DatabaseHelper(context: Context) :
         insertStaff(db, "Smith", "Olivia", "Olivia", "7806668899", "olivia@email.com", "both", "active")
         insertStaff(db, "Lee", "Benjamin", "Benjamin","7808887777", "ben@email.com", "both", "active")
         insertStaff(db, "Johnson", "Sophie", "Sophie", "7805551234", "sophie@email.com", "none", "active")
+        insertStaff(db, "Castle", "Adelaide", "Addie", "7806463669", "a_castle@email.web", "opening", "active")
+        insertStaff(db, "Flay", "Susan", "Sue", "7808722056", "sueflay@email.net", "closing", "active")
+        insertStaff(db, "Graves", "Doug", "Douglas", "7808401636", "d.graves@email.com", "opening", "inactive")
+        insertStaff(db, "Pepper", "Zoltan", "Z", "7803760085", "zoltnpepper@email.web", "both", "inactive")
 
         // add employee availability for testing
         insertAvailabilityDay(db, 1, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
@@ -120,7 +124,10 @@ class DatabaseHelper(context: Context) :
         insertAvailabilityDay(db, 7, "yes", "no", "yes", "yes", "no", "yes", "no", "no", "no", "yes", "no", "yes")
         insertAvailabilityDay(db, 8, "yes", "no", "yes", "no", "yes", "no", "no", "yes", "yes", "yes", "yes", "yes")
         insertAvailabilityDay(db, 9, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
-
+        insertAvailabilityDay(db, 10, "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "yes")
+        insertAvailabilityDay(db, 11, "yes", "yes", "no", "yes", "yes", "yes", "no", "yes", "no", "yes", "no", "yes")
+        insertAvailabilityDay(db, 12, "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no")
+        insertAvailabilityDay(db, 13, "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
