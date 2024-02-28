@@ -89,14 +89,14 @@ fun EditScreen(
                     staffToEdit = s
 
                     // Observe changes in state/input fields and update changesMade accordingly
-                    //DisposableEffect(firstName, prefName, lastName, phone, email) {
+                    DisposableEffect(firstName, prefName, lastName, phone, email) {
                         changesMade = (firstName != staffToEdit.fName ||
                                 prefName != staffToEdit.pName ||
                                 lastName != staffToEdit.lName ||
                                 phone != staffToEdit.phone ||
                                 email != staffToEdit.email)
-                        //onDispose { }
-                    //}
+                        onDispose { }
+                    }
                     break
                 }
             }
