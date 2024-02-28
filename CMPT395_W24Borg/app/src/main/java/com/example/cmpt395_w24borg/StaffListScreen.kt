@@ -176,9 +176,15 @@ private fun StaffCard(
     staffId: Int,
     navController: NavController
 ) {
+    // Card will be grey if staff is inactive
+    val containerColorToUse: Color = when (staffMemberToShow.status) {
+        "inactive" -> MaterialTheme.colorScheme.outlineVariant
+        else -> MaterialTheme.colorScheme.tertiaryContainer
+    }
+
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+            containerColor = containerColorToUse
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -201,7 +207,7 @@ private fun StaffCard(
             // when this button is clicked, it leads to the edit screen for that employee
             Button(
                 onClick = { navController.navigate("${Screen.StaffEditScreen.route}/$staffId") },
-                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.tertiaryContainer)
+                colors = ButtonDefaults.buttonColors(containerColorToUse)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
