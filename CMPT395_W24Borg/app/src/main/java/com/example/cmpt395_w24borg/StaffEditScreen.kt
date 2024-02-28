@@ -89,15 +89,15 @@ fun EditScreen(
                     staffToEdit = s
 
                     // Observe changes in state/input fields and update changesMade accordingly
-                    DisposableEffect(firstName, prefName, lastName, phone, email) {
+                    //DisposableEffect(firstName, prefName, lastName, phone, email) {
                         changesMade = (firstName != staffToEdit.fName ||
                                 prefName != staffToEdit.pName ||
                                 lastName != staffToEdit.lName ||
                                 phone != staffToEdit.phone ||
                                 email != staffToEdit.email)
-                        onDispose { }
-                    }
-                    break;
+                        //onDispose { }
+                    //}
+                    break
                 }
             }
         }
@@ -139,9 +139,17 @@ fun EditScreen(
                         IconButton(
                             onClick = {
                                 if (staffToEdit != null && changesMade) {
-                                    saveStaffMemberEdits(context, firstName, prefName, lastName, email, phone,
-                                        availability, openTraining, closeTraining, staffToEdit)
-                                } },
+                                    if(!isFirstNameError && !isPrefNameError && !isLastNameError &&
+                                        !isEmailError && !isPhoneError){
+                                        saveStaffMemberEdits(context, staffId, firstName, prefName, lastName, email, phone,
+                                            availability, openTraining, closeTraining, staffToEdit)
+                                        Toast.makeText(context, "$prefName has been updated.", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        Toast.makeText(context, "Changes are invalid.", Toast.LENGTH_LONG).show()
+                                    }
+                                } else {
+                                    Toast.makeText(context, "No Changes have been made.", Toast.LENGTH_LONG).show()
+                                }},
                             modifier = Modifier
                                 .padding(end = 25.dp),
                             enabled = changesMade, // Enabled only if changes have been made
@@ -348,6 +356,7 @@ private fun AddStaffMember(
 
 private fun saveStaffMemberEdits (
     context: Context,
+    staffId: Int,
     firstName: String,
     prefName: String,
     lastName: String,
@@ -357,20 +366,29 @@ private fun saveStaffMemberEdits (
     canOpen: Boolean,
     canClose: Boolean,
     staffToEdit: StaffMember
-): String {
+) {
     val dbHelper = DatabaseHelper(context)
     val dbWrite = dbHelper.writableDatabase
-    val contentValues = ContentValues()
 
-    if (firstName != staffToEdit.fName) {
-        println("First name is:" + firstName)
-        //contentValues.put(DatabaseHelper.COLUMN_FIRST_NAME, firstName.toString())
+    val training = when
+    {
+        canOpen && canClose -> "both"
+        canOpen && !canClose -> "opening"
+        !canOpen && canClose -> "closing"
+        else -> "none"
     }
-    // TODO: Finish saves for input fields
+    //full exec statements
+    dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
+    dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[0])}', M_OPEN = '${boolToYesNo(availability[1])}', M_CLOSE = '${boolToYesNo(availability[2])}', T_OPEN = '${boolToYesNo(availability[3])}', T_CLOSE = '${boolToYesNo(availability[4])}', W_OPEN = '${boolToYesNo(availability[5])}', W_CLOSE = '${boolToYesNo(availability[6])}', TH_OPEN = '${boolToYesNo(availability[7])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[9])}', F_CLOSE = '${boolToYesNo(availability[10])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
 
-    // TODO: Finish saves for training and availability
+    //return prefName
+    dbWrite.close()
+}
 
-    return prefName
+// Converts a boolean to a yes (true) or no (false) string to aid in saving availability changes to the database
+private fun boolToYesNo(tf:Boolean): String {
+    return if(tf) { "yes" }
+    else { "no" }
 }
 
 // this will pop up a dialog box for when the fields aren't all filled in
