@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import com.example.cmpt395_w24borg.objects.Training
 import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,18 +93,36 @@ fun EditScreen(
     var email by remember { mutableStateOf(staffToEdit?.email ?: "") }; var isEmailError by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf(staffToEdit?.phone ?: "") }; var isPhoneError by remember { mutableStateOf(false) }
     var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
-    var openTraining by remember { mutableStateOf(false) }
-    var closeTraining by remember { mutableStateOf(false) }
+    var openTraining by remember { mutableStateOf(when(staffToEdit?.training) {
+        Training.BOTH -> true
+        Training.OPENING -> true
+        Training.CLOSING -> false
+        else-> false} ?: false) }
+    var closeTraining by remember { mutableStateOf(when(staffToEdit?.training) {
+        Training.BOTH -> true
+        Training.OPENING -> false
+        Training.CLOSING -> true
+        else-> false} ?: false)}
     var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining) {
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
                     lastName != staffToEdit.lName ||
                     phone != staffToEdit.phone ||
-                    email != staffToEdit.email)
+                    email != staffToEdit.email ||
+                    openTraining != when(staffToEdit.training) {
+                        Training.BOTH -> true
+                        Training.OPENING -> false
+                        Training.CLOSING -> true
+                        else-> false} ||
+                    closeTraining != when(staffToEdit.training) {
+                        Training.BOTH -> true
+                        Training.OPENING -> false
+                        Training.CLOSING -> true
+                        else-> false})
             onDispose { }
         }
     }
@@ -150,6 +169,7 @@ fun EditScreen(
                                         !isEmailError && !isPhoneError){
                                         saveStaffMemberEdits(context, staffId, firstName, prefName, lastName, email, phone,
                                             availability, openTraining, closeTraining, staffToEdit)
+                                        changesMade = false
                                         Toast.makeText(context, "$prefName has been updated.", Toast.LENGTH_LONG).show()
                                     } else {
                                         Toast.makeText(context, "Changes are invalid.", Toast.LENGTH_LONG).show()
@@ -275,7 +295,13 @@ fun EditScreen(
                 TrainingTitleCard()
             }
             item {
-                if (staffId != null) {TrainingStatus(staffId, context)}
+                if (staffId != null) {TrainingStatus(staffId, context,
+                    openTrain = { isChecked ->
+                        openTraining = isChecked
+                    },
+                    closeTrain = { isChecked ->
+                        closeTraining = isChecked
+                    })}
                 else {NewTrainingStatus(
                     newOpenTrain = { isChecked ->
                         openTraining = isChecked
@@ -384,6 +410,18 @@ private fun saveStaffMemberEdits (
         !canOpen && canClose -> "closing"
         else -> "none"
     }
+    staffToEdit.fName = firstName
+    staffToEdit.lName = lastName
+    staffToEdit.pName = prefName
+    staffToEdit.email = email
+    staffToEdit.phone = phone
+    staffToEdit.training = when(training) {
+        "opening" -> Training.OPENING
+        "closing" -> Training.CLOSING
+        "both" -> Training.BOTH
+        else -> Training.CLOSING
+    }
+
     //full exec statements
     // Update staff table from fields
     dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
@@ -1098,7 +1136,7 @@ private fun NewTrainingStatus(newOpenTrain: (Boolean) -> Unit, newCloseTrain: (B
 }
 
 @Composable
-private fun TrainingStatus(staffId: Int, context: Context) {
+private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) -> Unit, closeTrain: (Boolean) -> Unit) {
     val openCheckState = remember { mutableStateOf(false) }
     val closeCheckState = remember { mutableStateOf(false) }
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
@@ -1145,7 +1183,9 @@ private fun TrainingStatus(staffId: Int, context: Context) {
         ) {
             Checkbox(
                 checked = openCheckState.value,
-                onCheckedChange = { isChecked -> openCheckState.value = isChecked }
+                onCheckedChange = {
+                    isChecked -> openCheckState.value = isChecked
+                    openTrain(isChecked)}
             )
             Text("Able to Open")
         }
@@ -1154,7 +1194,9 @@ private fun TrainingStatus(staffId: Int, context: Context) {
         ) {
             Checkbox(
                 checked = closeCheckState.value,
-                onCheckedChange = { isChecked -> closeCheckState.value = isChecked }
+                onCheckedChange = {
+                    isChecked -> closeCheckState.value = isChecked
+                    closeTrain(isChecked)}
             )
             Text("Able to Close")
         }
