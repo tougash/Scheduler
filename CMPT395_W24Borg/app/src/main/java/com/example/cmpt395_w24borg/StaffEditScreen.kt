@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -33,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -104,6 +108,9 @@ fun EditScreen(
         Training.CLOSING -> true
         else-> false} ?: false)}
     var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
+    var staffStatus = staffToEdit?.status == "active"
+    var deactivateDialog by remember { mutableStateOf(false) }
+    var reactivateDialog by remember { mutableStateOf(false) }
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
@@ -149,7 +156,7 @@ fun EditScreen(
                     if (staffId != null) {
                         val staffName = GetStaffName(staffId, context)
                         Text(
-                            text = "Edit $staffName",
+                            text = "Edit Staff Member",
                             fontSize = 25.sp
                         )
                     } else {
@@ -191,8 +198,8 @@ fun EditScreen(
                     } else { /////////////////////////////////////////////////////////////////////// ADDING A STAFF MEMBER
                         IconButton(
                             onClick = {
-                                if (!isFirstNameError && !isPrefNameError && !isLastNameError &&
-                                    !isEmailError && !isPhoneError) {
+                                if (firstName.isNotEmpty() && prefName.isNotEmpty() && lastName.isNotEmpty() &&
+                                    email.isNotEmpty() && phone.isNotEmpty()) {
                                     AddStaffMember(context, firstName, prefName, lastName, email, phone,
                                     availability, openTraining, closeTraining)
                                     navController.navigateUp()
@@ -224,10 +231,6 @@ fun EditScreen(
         ) {
             item{
                 InfoTitleCard()
-            }
-            item {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("All fields are required.", fontSize = 18.sp)
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -311,10 +314,100 @@ fun EditScreen(
                     }
                 ) }
             }
+            if (staffId != null) { ///////////////////////////////////////////////////////////////// DEACTIVATE/REACTIVATE A STAFF MEMBER
+                item {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    if (staffStatus) {
+                        Button(
+                            onClick = { deactivateDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                            shape = RectangleShape
+                        ) {
+                            Text("DEACTIVATE")
+                        }
+                    }
+                    else {Button(
+                        onClick = { reactivateDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                        shape = RectangleShape
+                    ) {
+                        Text("ACTIVATE")
+                    }}
+                }
+            }
         }
     }
     if (!isValid) {
         ErrorDialogBox(onDismiss = { isValid = true })
+    }
+
+    if (deactivateDialog) {
+        AlertDialog(
+            onDismissRequest = { deactivateDialog = false },
+            title = {
+                Text("Confirm Deactivation")
+            },
+            text = {
+                Text("Are you sure you want to deactivate this staff member? This will prevent you from assigning them to shifts.")
+            },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        DeactivateStaff(staffId, context)
+                        deactivateDialog = false
+                        Toast.makeText(context, "$prefName $lastName has been deactivated.", Toast.LENGTH_LONG).show()
+                        navController.navigateUp()
+                    }
+                ) {
+                    Text("CONFIRM", color = MaterialTheme.colorScheme.tertiary)
+                }
+            },
+            dismissButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        deactivateDialog = false
+                    }
+                ) {
+                    Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
+                }
+            }
+        )
+    }
+    if (reactivateDialog) {
+        AlertDialog(
+            onDismissRequest = { deactivateDialog = false },
+            title = {
+                Text("Confirm Reactivation")
+            },
+            text = {
+                Text("Would you like to reactivate this staff member? You will be able to assign them to shifts.")
+            },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        ReactivateStaff(staffId, context)
+                        deactivateDialog = false
+                        Toast.makeText(context, "$prefName $lastName has been reactivated.", Toast.LENGTH_LONG).show()
+                        navController.navigateUp()
+                    }
+                ) {
+                    Text("CONFIRM", color = MaterialTheme.colorScheme.tertiary)
+                }
+            },
+            dismissButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        deactivateDialog = false
+                    }
+                ) {
+                    Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
+                }
+            }
+        )
     }
 }
 
@@ -438,6 +531,24 @@ private fun boolToYesNo(tf:Boolean): String {
     else { "no" }
 }
 
+private fun DeactivateStaff(staffId: Int? = null, context: Context) {
+    val dbHelper = DatabaseHelper(context)
+    val dbWrite = dbHelper.writableDatabase
+
+    dbWrite.execSQL("UPDATE STAFF SET STATUS = 'inactive' WHERE ID = '$staffId'")
+
+    dbWrite.close()
+}
+
+private fun ReactivateStaff(staffId: Int? = null, context: Context) {
+    val dbHelper = DatabaseHelper(context)
+    val dbWrite = dbHelper.writableDatabase
+
+    dbWrite.execSQL("UPDATE STAFF SET STATUS = 'active' WHERE ID = '$staffId'")
+
+    dbWrite.close()
+}
+
 // this will pop up a dialog box for when the fields aren't all filled in
 @Composable
 private fun ErrorDialogBox(onDismiss: () -> Unit) {
@@ -483,7 +594,7 @@ private fun InfoTitleCard() {
 
 // this function will check if the name is valid (doesn't contain special characters/symbols)
 private fun nameIsValid(name: String): Boolean {
-    val nameRegex = "[a-zA-Z]+(['-][a-zA-Z]+)*( [a-zA-Z]+(['-][a-zA-Z]+)*)*".toRegex()
+    val nameRegex = "[a-zA-Z]+(['-][a-zA-Z]+)*( [a-zA-Z]+(['-][a-zA-Z]+)*)*(\\.)?".toRegex()
     return name.matches(nameRegex)
 }
 
@@ -504,6 +615,7 @@ private fun FirstNameField(
             onValueChange(text)
             onValidationError(isError)
         },
+        modifier = Modifier.width(280.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
@@ -525,7 +637,7 @@ private fun FirstNameField(
                 Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
             }
         },
-        label = { Text("First Name", color = MaterialTheme.colorScheme.tertiary) }
+        label = { Text("First Name (required)", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
@@ -558,6 +670,7 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
             onValueChange(text)
             onValidationError(isError)
         },
+        modifier = Modifier.width(280.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, keyboardType = KeyboardType.Ascii),
         colors = TextFieldDefaults.colors(
@@ -582,7 +695,7 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
                     color = MaterialTheme.colorScheme.error)
             }
         },
-        label = { Text("Preferred Name", color = MaterialTheme.colorScheme.tertiary) }
+        label = { Text("Preferred Name (required)", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
@@ -599,6 +712,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
             onValueChange(text)
             onValidationError(isError)
         },
+        modifier = Modifier.width(280.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
@@ -620,7 +734,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
                 Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
             }
         },
-        label = { Text("Last Name", color = MaterialTheme.colorScheme.tertiary) }
+        label = { Text("Last Name (required)", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
@@ -643,6 +757,7 @@ private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Bool
             onValueChange(text)
             onValidationError(isError)
         },
+        modifier = Modifier.width(280.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         colors = TextFieldDefaults.colors(
@@ -664,7 +779,7 @@ private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Bool
                 Text("Format: example@email.com")
             }
         },
-        label = { Text("Email Address", color = MaterialTheme.colorScheme.tertiary) }
+        label = { Text("Email Address (required)", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
@@ -683,6 +798,7 @@ private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Bool
             onValueChange(text)
             onValidationError(isError)
         },
+        modifier = Modifier.width(280.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         colors = TextFieldDefaults.colors(
@@ -701,8 +817,11 @@ private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Bool
             if (isError) {
                 Text("10 digits are required for a phone number.", color = MaterialTheme.colorScheme.error)
             }
+            else {
+                Text("Format: 1234567890")
+            }
         },
-        label = { Text("Phone Number", color = MaterialTheme.colorScheme.tertiary) }
+        label = { Text("Phone Number (required)", color = MaterialTheme.colorScheme.tertiary) }
     )
 }
 
