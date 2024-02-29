@@ -68,15 +68,6 @@ fun EditScreen(
 )
 {
     val context = LocalContext.current
-    var firstName by remember { mutableStateOf("") }; var isFirstNameError by remember { mutableStateOf(true) }
-    var prefName by remember { mutableStateOf("") }; var isPrefNameError by remember { mutableStateOf(true) }
-    var lastName by remember { mutableStateOf("") }; var isLastNameError by remember { mutableStateOf(true) }
-    var email by remember { mutableStateOf("") }; var isEmailError by remember { mutableStateOf(true) }
-    var phone by remember { mutableStateOf("") }; var isPhoneError by remember { mutableStateOf(true) }
-    var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
-    var openTraining by remember { mutableStateOf(false) }
-    var closeTraining by remember { mutableStateOf(false) }
-    var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
 
     // Only for editing a staff member
     var changesMade by remember { mutableStateOf(false) } // checks if a change is made
@@ -88,18 +79,32 @@ fun EditScreen(
                 if(s.id == staffId) {
                     staffToEdit = s
 
-                    // Observe changes in state/input fields and update changesMade accordingly
-                    DisposableEffect(firstName, prefName, lastName, phone, email) {
-                        changesMade = (firstName != staffToEdit.fName ||
-                                prefName != staffToEdit.pName ||
-                                lastName != staffToEdit.lName ||
-                                phone != staffToEdit.phone ||
-                                email != staffToEdit.email)
-                        onDispose { }
-                    }
                     break
                 }
             }
+        }
+    }
+
+    // Pre-assigns variables if this is an edit screen
+    var firstName by remember { mutableStateOf(staffToEdit?.fName ?: "") }; var isFirstNameError by remember { mutableStateOf(false) }
+    var prefName by remember { mutableStateOf(staffToEdit?.pName ?: "") }; var isPrefNameError by remember { mutableStateOf(false) }
+    var lastName by remember { mutableStateOf(staffToEdit?.lName ?: "") }; var isLastNameError by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf(staffToEdit?.email ?: "") }; var isEmailError by remember { mutableStateOf(false) }
+    var phone by remember { mutableStateOf(staffToEdit?.phone ?: "") }; var isPhoneError by remember { mutableStateOf(false) }
+    var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
+    var openTraining by remember { mutableStateOf(false) }
+    var closeTraining by remember { mutableStateOf(false) }
+    var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
+
+    if (staffToEdit != null) {
+        // Observe changes in state/input fields and update changesMade accordingly
+        DisposableEffect(firstName, prefName, lastName, phone, email) {
+            changesMade = (firstName != staffToEdit.fName ||
+                    prefName != staffToEdit.pName ||
+                    lastName != staffToEdit.lName ||
+                    phone != staffToEdit.phone ||
+                    email != staffToEdit.email)
+            onDispose { }
         }
     }
 
@@ -139,6 +144,8 @@ fun EditScreen(
                         IconButton(
                             onClick = {
                                 if (staffToEdit != null && changesMade) {
+                                    println("First name: " + firstName + " Pref name:" + prefName + " Last name:" + lastName + " Email:" + email + " Phone:" + phone)
+                                    println("Errors - First name: " + isFirstNameError + " Pref name:" + isPrefNameError + " Last name:" + isLastNameError + " Email:" + isEmailError + " Phone:" + isPhoneError)
                                     if(!isFirstNameError && !isPrefNameError && !isLastNameError &&
                                         !isEmailError && !isPhoneError){
                                         saveStaffMemberEdits(context, staffId, firstName, prefName, lastName, email, phone,
@@ -378,10 +385,12 @@ private fun saveStaffMemberEdits (
         else -> "none"
     }
     //full exec statements
+    // Update staff table from fields
     dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
-    dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[0])}', M_OPEN = '${boolToYesNo(availability[1])}', M_CLOSE = '${boolToYesNo(availability[2])}', T_OPEN = '${boolToYesNo(availability[3])}', T_CLOSE = '${boolToYesNo(availability[4])}', W_OPEN = '${boolToYesNo(availability[5])}', W_CLOSE = '${boolToYesNo(availability[6])}', TH_OPEN = '${boolToYesNo(availability[7])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[9])}', F_CLOSE = '${boolToYesNo(availability[10])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
 
-    //return prefName
+    // Update availability table
+    //dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[0])}', M_OPEN = '${boolToYesNo(availability[1])}', M_CLOSE = '${boolToYesNo(availability[2])}', T_OPEN = '${boolToYesNo(availability[3])}', T_CLOSE = '${boolToYesNo(availability[4])}', W_OPEN = '${boolToYesNo(availability[5])}', W_CLOSE = '${boolToYesNo(availability[6])}', TH_OPEN = '${boolToYesNo(availability[7])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[9])}', F_CLOSE = '${boolToYesNo(availability[10])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
+
     dbWrite.close()
 }
 
