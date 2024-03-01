@@ -266,7 +266,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -320,7 +320,13 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftMembers[0] = staff.id
+                        if (shiftMembers[0] == 0) {
+                            shiftMembers[0] = staff.id
+                        } else {
+                            // update shift
+                            previousOpeningShiftIDs[0] = shiftMembers[0]
+                            shiftMembers[0] = staff.id
+                        }
                     }
                 )
             }
@@ -340,7 +346,7 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -394,7 +400,13 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftMembers[1] = staff.id
+                        if (shiftMembers[1] == 0) {
+                            shiftMembers[1] = staff.id
+                        } else {
+                            // update shift
+                            previousOpeningShiftIDs[1] = shiftMembers[1]
+                            shiftMembers[1] = staff.id
+                        }
                     }
                 )
             }
@@ -436,7 +448,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -491,7 +503,13 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftMembers[0] = staff.id
+                        if (shiftMembers[0] == 0) {
+                            shiftMembers[0] = staff.id
+                        } else {
+                            // update shift
+                            previousClosingShiftIDs[0] = shiftMembers[0]
+                            shiftMembers[0] = staff.id
+                        }
                     }
                 )
             }
@@ -511,7 +529,7 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers}
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -565,7 +583,13 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftMembers[1] = staff.id
+                        if (shiftMembers[1] == 0) {
+                            shiftMembers[1] = staff.id
+                        } else {
+                            // update shift
+                            previousClosingShiftIDs[1] = shiftMembers[1]
+                            shiftMembers[1] = staff.id
+                        }
                     }
                 )
             }

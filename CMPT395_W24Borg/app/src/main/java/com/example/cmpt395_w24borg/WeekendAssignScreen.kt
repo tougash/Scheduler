@@ -250,7 +250,7 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
     // Filter based on availability
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active" }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
     if (shiftIDs[0] > 0) {
@@ -300,7 +300,13 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftIDs[0] = staff.id
+                        if (shiftIDs[0] == 0) {
+                            shiftIDs[0] = staff.id
+                        } else {
+                            // update shift
+                            previousShiftIDs[0] = shiftIDs[0]
+                            shiftIDs[0] = staff.id
+                        }
                         onSelectionChange(staff) // This saves the selection in the state (see brackets code in function call)
                     }
                 )
@@ -318,7 +324,7 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
     // Filter based on availability
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) }
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active" }
 
     // Check if staff members have already been scheduled
     if (shiftIDs[1] > 0) {
@@ -367,7 +373,13 @@ private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: Li
                     onClick = {
                         selected = staff
                         expanded = false
-                        shiftIDs[1] = staff.id
+                        if (shiftIDs[1] == 0) {
+                            shiftIDs[1] = staff.id
+                        } else {
+                            // update shift
+                            previousShiftIDs[1] = shiftIDs[1]
+                            shiftIDs[1] = staff.id
+                        }
                         onSelectionChange(staff) // This saves the selection in the state (see brackets code in function call)
                     }
                 )
