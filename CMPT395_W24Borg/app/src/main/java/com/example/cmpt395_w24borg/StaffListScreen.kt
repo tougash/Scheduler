@@ -169,6 +169,19 @@ fun StaffListScreen(
     }
 }
 
+private fun ResizeText(text: String): Int
+{
+    var fontSize = 21
+
+    if (text.length > 30) {
+        fontSize = 16
+    } else {
+        fontSize = fontSize
+    }
+
+    return fontSize
+}
+
 @Composable
 // displays a staff member
 private fun StaffCard(
@@ -199,7 +212,7 @@ private fun StaffCard(
         ) {
             Text(
                 text = "${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}",
-                fontSize = 21.sp,
+                fontSize = ResizeText("${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}").sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
