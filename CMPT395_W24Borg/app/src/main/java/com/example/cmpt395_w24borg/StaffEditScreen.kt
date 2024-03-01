@@ -284,7 +284,10 @@ fun EditScreen(
                 AvailabilityTitleCard()
             }
             item {
-                if (staffId != null) {AvailabilityCard(staffId, context)} ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
+                if (staffId != null) {
+                    AvailabilityCard(staffId, context) { allAvailability ->
+                        availability = allAvailability
+                    } } ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
                 else {                                                    ////////////////////////// AVAILABILITY CARD WHEN ADDING A STAFF MEMBER
                     NewAvailabilityCard(context) { newAvailability ->
                     availability = newAvailability
@@ -427,7 +430,7 @@ private fun saveStaffMemberEdits (
     dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
 
     // Update availability table
-    //dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[0])}', M_OPEN = '${boolToYesNo(availability[1])}', M_CLOSE = '${boolToYesNo(availability[2])}', T_OPEN = '${boolToYesNo(availability[3])}', T_CLOSE = '${boolToYesNo(availability[4])}', W_OPEN = '${boolToYesNo(availability[5])}', W_CLOSE = '${boolToYesNo(availability[6])}', TH_OPEN = '${boolToYesNo(availability[7])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[9])}', F_CLOSE = '${boolToYesNo(availability[10])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
+    //dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[10])}', M_OPEN = '${boolToYesNo(availability[0])}', M_CLOSE = '${boolToYesNo(availability[5])}', T_OPEN = '${boolToYesNo(availability[1])}', T_CLOSE = '${boolToYesNo(availability[6])}', W_OPEN = '${boolToYesNo(availability[2])}', W_CLOSE = '${boolToYesNo(availability[7])}', TH_OPEN = '${boolToYesNo(availability[3])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[4])}', F_CLOSE = '${boolToYesNo(availability[9])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
 
     dbWrite.close()
 }
@@ -876,7 +879,7 @@ private fun NewAvailabilityCard(context: Context, newAvailability: (List<Boolean
 
 @Composable
 // this card holds the checkboxes for a staff member's availability
-private fun AvailabilityCard(staffId: Int, context: Context) {
+private fun AvailabilityCard(staffId: Int, context: Context, allAvailability: (List<Boolean>) -> Unit) {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
     val cursorForAvailability: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_AVAILABILITY_DAYS} WHERE ${DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID}='$staffId'", null)
@@ -1042,6 +1045,24 @@ private fun AvailabilityCard(staffId: Int, context: Context) {
                 }
             }
         }
+        // availability for Open
+        val mondayOpen = openCheckboxes.indexOf("MondayOpen"); val mondayOpenAvail = openCheckState[mondayOpen].value
+        val tuesdayOpen = openCheckboxes.indexOf("TuesdayOpen"); val tuesdayOpenAvail = openCheckState[tuesdayOpen].value
+        val wedOpen = openCheckboxes.indexOf("WednesdayOpen"); val wedOpenAvail = openCheckState[wedOpen].value
+        val thursOpen = openCheckboxes.indexOf("ThursdayOpen"); val thursOpenAvail = openCheckState[thursOpen].value
+        val fridayOpen = openCheckboxes.indexOf("FridayOpen"); val fridayOpenAvail = openCheckState[fridayOpen].value
+
+        // availability for Close
+        val mondayClose = closeCheckboxes.indexOf("MondayClose"); val mondayCloseAvail = closeCheckState[mondayClose].value
+        val tuesdayClose = closeCheckboxes.indexOf("TuesdayClose"); val tuesdayCloseAvail = closeCheckState[tuesdayClose].value
+        val wedClose = closeCheckboxes.indexOf("WednesdayClose"); val wedCloseAvail = closeCheckState[wedClose].value
+        val thursClose = closeCheckboxes.indexOf("ThursdayClose"); val thursCloseAvail = closeCheckState[thursClose].value
+        val fridayClose = closeCheckboxes.indexOf("FridayClose"); val fridayCloseAvail = closeCheckState[fridayClose].value
+
+        // availability for Full
+        val fullSaturday = fullDayCheckboxes.indexOf("Saturday"); val fullSaturdayAvail = fullCheckState[fullSaturday].value
+        val fullSunday = fullDayCheckboxes.indexOf("Sunday"); val fullSundayAvail = fullCheckState[fullSunday].value
+
     }
 
     // this gets the Boolean values of whether a checkbox is checked or not
@@ -1062,6 +1083,12 @@ private fun AvailabilityCard(staffId: Int, context: Context) {
     // availability for Full
     val fullSaturday = fullDayCheckboxes.indexOf("Saturday"); val fullSaturdayAvail = fullCheckState[fullSaturday].value
     val fullSunday = fullDayCheckboxes.indexOf("Sunday"); val fullSundayAvail = fullCheckState[fullSunday].value
+
+    val availData = mutableListOf<Boolean>()
+    availData.addAll(openCheckState.map { it.value })
+    availData.addAll(closeCheckState.map { it.value })
+    availData.addAll(fullCheckState.map { it.value })
+    allAvailability(availData)
 
     // Check if any changes are made to the availability checkboxes, then update database if needed
     // For later: the update database code can go here when we get to editing availability. Use the variables above to get updated states
