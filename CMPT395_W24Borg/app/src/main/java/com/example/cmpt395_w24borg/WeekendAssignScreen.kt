@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -114,6 +116,24 @@ fun WeekendAssignScreen(
                             fontSize = 25.sp
                         )
                     }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                            navController.navigateUp()
+                        },
+                        modifier = Modifier
+                            .padding(end = 25.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Save,
+                            contentDescription = "Save",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
                 }
             )
         }
@@ -141,25 +161,6 @@ fun WeekendAssignScreen(
             item {
                 DropdownForStaff2(context, shiftDay, staffList, previousShiftIDs, shiftIDs, selectedStaff1) {
                     selectedStaff2 = it
-                }
-            }
-            item {
-                Button(
-                    onClick = {
-                        saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
-                        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                        navController.navigateUp()
-                              },
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .padding(16.dp),
-                    shape = RectangleShape,
-                    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(
-                        text = "Save",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
                 }
             }
         }
