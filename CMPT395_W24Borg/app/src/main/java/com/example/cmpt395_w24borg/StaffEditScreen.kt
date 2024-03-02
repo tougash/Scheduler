@@ -63,6 +63,8 @@ import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +75,7 @@ fun EditScreen(
 )
 {
     val context = LocalContext.current
+    val today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 
     // Only for editing a staff member
     var changesMade by remember { mutableStateOf(false) } // checks if a change is made
@@ -348,7 +351,8 @@ fun EditScreen(
                 Text("Confirm Deactivation")
             },
             text = {
-                Text("Are you sure you want to deactivate this staff member? This will prevent you from assigning them to shifts.")
+                Text("Are you sure you want to deactivate this staff member? " +
+                        "This will prevent you from assigning them to shifts and they will be removed from any shifts assigned to them.")
             },
             confirmButton = {
                 Button(
@@ -356,6 +360,11 @@ fun EditScreen(
                     onClick = {
                         DeactivateStaff(staffId, context)
                         deactivateDialog = false
+                        if (staffId != null && isScheduledUpcoming(context, staffId, today)) {
+                            println("$prefName has shifts upcoming")
+                            // Remove the upcoming shifts of this staff member
+                            removeUpcomingShifts(context, staffId, today)
+                        }
                         Toast.makeText(context, "$prefName $lastName has been deactivated.", Toast.LENGTH_LONG).show()
                         navController.navigateUp()
                     }
@@ -1320,5 +1329,40 @@ private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) 
             Text("Able to Close")
         }
     }
+}
+
+// Checks if a staff id is scheduled for any shifts on or after today's date
+private fun isScheduledUpcoming(context: Context, staffId: Int?, today: String): Boolean {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}>='$today'", null)
+
+    val isScheduled: Boolean = cursorForShifts.count > 0 // True if there are more than 0 shifts upcoming
+    cursorForShifts.close()
+    db.close()
+    return isScheduled
+}
+
+
+// Removes shifts on or after today's date for a staff member (upon being deactivated)
+private fun removeUpcomingShifts(context: Context, staffId: Int, today: String) {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}>='$today'", null)
+
+    // Query results contain all shifts for today or in the future
+    if (cursorForShifts.moveToFirst()) {
+        do {
+            val dateColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
+            val timeColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_TIME)
+            val date = cursorForShifts.getString(dateColIndex)
+            val time = cursorForShifts.getString(timeColIndex)
+            // For each shift on today's date or in the future, remove from shifts table
+            dbHelper.removeShift(db, staffId, date, time)
+        } while (cursorForShifts.moveToNext()) // Moves cursor to next row
+    }
+
+    cursorForShifts.close()
+    db.close()
 }
 
