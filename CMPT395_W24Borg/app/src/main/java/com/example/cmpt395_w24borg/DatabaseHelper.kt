@@ -14,7 +14,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 16
+        const val DATABASE_VERSION = 18
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
