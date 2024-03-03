@@ -44,6 +44,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +64,8 @@ import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +76,7 @@ fun EditScreen(
 )
 {
     val context = LocalContext.current
+    val today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 
     // Only for editing a staff member
     var changesMade by remember { mutableStateOf(false) } // checks if a change is made
@@ -198,8 +202,8 @@ fun EditScreen(
                     } else { /////////////////////////////////////////////////////////////////////// ADDING A STAFF MEMBER
                         IconButton(
                             onClick = {
-                                if (firstName.isNotEmpty() && prefName.isNotEmpty() && lastName.isNotEmpty() &&
-                                    email.isNotEmpty() && phone.isNotEmpty()) {
+                                if (firstName.isNotEmpty() && !isFirstNameError && prefName.isNotEmpty() && !isPrefNameError && lastName.isNotEmpty() &&
+                                    !isLastNameError && email.isNotEmpty() && !isEmailError && phone.isNotEmpty() && !isPhoneError) {
                                     AddStaffMember(context, firstName, prefName, lastName, email, phone,
                                     availability, openTraining, closeTraining)
                                     navController.navigateUp()
@@ -351,7 +355,9 @@ fun EditScreen(
                 Text("Confirm Deactivation")
             },
             text = {
-                Text("Are you sure you want to deactivate this staff member? This will prevent you from assigning them to shifts.")
+                Text("Are you sure you want to deactivate this staff member? " +
+                        "This will prevent you from assigning them to shifts and they will be removed from any shifts assigned to them.",
+                    fontSize = 16.sp)
             },
             confirmButton = {
                 Button(
@@ -359,6 +365,11 @@ fun EditScreen(
                     onClick = {
                         DeactivateStaff(staffId, context)
                         deactivateDialog = false
+                        if (staffId != null && isScheduledUpcoming(context, staffId, today)) {
+                            println("$prefName has shifts upcoming")
+                            // Remove the upcoming shifts of this staff member
+                            removeUpcomingShifts(context, staffId, today)
+                        }
                         Toast.makeText(context, "$prefName $lastName has been deactivated.", Toast.LENGTH_LONG).show()
                         navController.navigateUp()
                     }
@@ -385,7 +396,8 @@ fun EditScreen(
                 Text("Confirm Reactivation")
             },
             text = {
-                Text("Would you like to reactivate this staff member? You will be able to assign them to shifts.")
+                Text("Would you like to reactivate this staff member? You will be able to assign them to shifts.",
+                    fontSize = 16.sp)
             },
             confirmButton = {
                 Button(
@@ -471,15 +483,6 @@ private fun AddStaffMember(
     } finally {
         dbWrite.close()
     }
-/*
-    println("first name: $firstName\npref name: $prefName\nlast name: $lastName\nemail: $email\nphone: $phone")
-    println("availability:")
-    availability.forEachIndexed { index, isAvailable ->
-        println("Index ${index}: $isAvailable") }
-    println("")
-    println("training status: $trainStatus")
-*/
-
     return prefName
 }
 
@@ -561,7 +564,8 @@ private fun ErrorDialogBox(onDismiss: () -> Unit) {
             Text("Invalid Information")
         },
         text = {
-            Text("Please fill out the fields with the required information.")
+            Text("Please fill out the fields with the required information.",
+                fontSize = 16.sp)
         },
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -614,7 +618,7 @@ private fun FirstNameField(
         value = text,
         onValueChange = { newText ->
             text = newText.trimStart { it == ' ' }
-            isError = text.isEmpty() || !nameIsValid(text)
+            isError = text.isEmpty() || !nameIsValid(text) || (text.length > 50)
             onValueChange(text)
             onValidationError(isError)
         },
@@ -638,6 +642,8 @@ private fun FirstNameField(
                 Text("This field is required.", color = MaterialTheme.colorScheme.error)
             } else if (isError && !nameIsValid(text)) {
                 Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && (text.length > 50)) {
+                Text("Name cannot exceed 50 characters.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("First Name (required)", color = MaterialTheme.colorScheme.tertiary) }
@@ -669,7 +675,7 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
         value = text,
         onValueChange = { newText ->
             text = newText.trimStart { it == ' ' }
-            isError = text.isEmpty() || !nameIsValid(text) || nameExists(text.trim(), context)
+            isError = text.isEmpty() || !nameIsValid(text) || nameExists(text.trim(), context) || (text.length > 50)
             onValueChange(text)
             onValidationError(isError)
         },
@@ -696,6 +702,8 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
             } else if (isError && nameExists(text.trim(), context)) {
                 Text("Another staff member already has this\npreferred name. Please select another\npreferred name.",
                     color = MaterialTheme.colorScheme.error)
+            } else if (isError && (text.length > 50)) {
+                Text("Name cannot exceed 50 characters.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("Preferred Name (required)", color = MaterialTheme.colorScheme.tertiary) }
@@ -711,7 +719,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
         value = text,
         onValueChange = { newText ->
             text = newText.trimStart { it == ' ' }
-            isError = text.isEmpty() || !nameIsValid(text)
+            isError = text.isEmpty() || !nameIsValid(text) || (text.length > 50)
             onValueChange(text)
             onValidationError(isError)
         },
@@ -735,6 +743,8 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
                 Text("This field is required.", color = MaterialTheme.colorScheme.error)
             } else if (isError && !nameIsValid(text)) {
                 Text("Name cannot contain special characters.", color = MaterialTheme.colorScheme.error)
+            } else if (isError && (text.length > 50)) {
+                Text("Name cannot exceed 50 characters.", color = MaterialTheme.colorScheme.error)
             }
         },
         label = { Text("Last Name (required)", color = MaterialTheme.colorScheme.tertiary) }
@@ -743,7 +753,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
 
 // function to check if the email address is valid
 private fun isValidEmail(email: String): Boolean {
-    val emailRegex = "[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+".toRegex()
+    val emailRegex = "[a-zA-Z0-9._-]{1,64}@[a-zA-Z]{1,255}\\.+[a-zA-Z]+".toRegex()
     return email.matches(emailRegex)
 }
 
@@ -1280,72 +1290,116 @@ private fun NewTrainingStatus(newOpenTrain: (Boolean) -> Unit, newCloseTrain: (B
         }
     }
 }
-
 @Composable
 private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) -> Unit, closeTrain: (Boolean) -> Unit) {
-    val openCheckState = remember { mutableStateOf(false) }
-    val closeCheckState = remember { mutableStateOf(false) }
+    val openCheckState = rememberSaveable { mutableStateOf(false) }
+    val closeCheckState = rememberSaveable { mutableStateOf(false) }
+
+    var queryExecuted by remember { mutableStateOf(false) }
+
+    LaunchedEffect(staffId) {
+        val dbHelper: DatabaseHelper = DatabaseHelper(context)
+        val db = dbHelper.readableDatabase
+        val cursorForTraining: Cursor = db.rawQuery(
+            "SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'",
+            null
+        )
+        if (cursorForTraining.moveToFirst()) {
+
+            val trainingColIndex = cursorForTraining.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
+            val isTrained = cursorForTraining.getString(trainingColIndex).lowercase()
+
+            openCheckState.value = when (isTrained) {
+                "opening" -> true
+                "closing" -> false
+                "both" -> true
+                "neither" -> false
+                else -> false
+            }
+
+            closeCheckState.value = when (isTrained) {
+                "opening" -> false
+                "closing" -> true
+                "both" -> true
+                "neither" -> false
+                else -> false
+            }
+            queryExecuted = true
+        }
+    }
+
+    if (queryExecuted) {
+        Card(
+            // container for the availability
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.background
+            ),
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .fillMaxWidth(),
+            shape = RectangleShape,
+            //border = BorderStroke(0.1.dp, Color.Gray)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = openCheckState.value,
+                    onCheckedChange = { isChecked ->
+                        openCheckState.value = isChecked
+                        openTrain(isChecked)
+                    }
+                )
+                Text("Able to Open")
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = closeCheckState.value,
+                    onCheckedChange = { isChecked ->
+                        closeCheckState.value = isChecked
+                        closeTrain(isChecked)
+                    }
+                )
+                Text("Able to Close")
+            }
+        }
+    }
+}
+
+// Checks if a staff id is scheduled for any shifts on or after today's date
+private fun isScheduledUpcoming(context: Context, staffId: Int?, today: String): Boolean {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    val cursorForAvailability: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'", null)
+    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}>='$today'", null)
 
-    if(cursorForAvailability.moveToFirst())
-    {
-        val trainingColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
-        val isTrained = cursorForAvailability.getString(trainingColIndex).lowercase()
+    val isScheduled: Boolean = cursorForShifts.count > 0 // True if there are more than 0 shifts upcoming
+    cursorForShifts.close()
+    db.close()
+    return isScheduled
+}
 
-        openCheckState.value = when(isTrained)
-        {
-            "opening" -> true
-            "closing" -> false
-            "both" -> true
-            "neither" -> false
-            else -> false
-        }
 
-        closeCheckState.value = when(isTrained)
-        {
-            "opening" -> false
-            "closing" -> true
-            "both" -> true
-            "neither" -> false
-            else -> false
-        }
+// Removes shifts on or after today's date for a staff member (upon being deactivated)
+private fun removeUpcomingShifts(context: Context, staffId: Int, today: String) {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursorForShifts: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}>='$today'", null)
+
+    // Query results contain all shifts for today or in the future
+    if (cursorForShifts.moveToFirst()) {
+        do {
+            val dateColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
+            val timeColIndex = cursorForShifts.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_TIME)
+            val date = cursorForShifts.getString(dateColIndex)
+            val time = cursorForShifts.getString(timeColIndex)
+            // For each shift on today's date or in the future, remove from shifts table
+            dbHelper.removeShift(db, staffId, date, time)
+        } while (cursorForShifts.moveToNext()) // Moves cursor to next row
     }
 
-    Card(
-        // container for the availability
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.background
-        ),
-        modifier = Modifier
-            .padding(top = 1.dp)
-            .fillMaxWidth(),
-        shape = RectangleShape,
-        //border = BorderStroke(0.1.dp, Color.Gray)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = openCheckState.value,
-                onCheckedChange = {
-                    isChecked -> openCheckState.value = isChecked
-                    openTrain(isChecked)}
-            )
-            Text("Able to Open")
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = closeCheckState.value,
-                onCheckedChange = {
-                    isChecked -> closeCheckState.value = isChecked
-                    closeTrain(isChecked)}
-            )
-            Text("Able to Close")
-        }
-    }
+    cursorForShifts.close()
+    db.close()
 }
 

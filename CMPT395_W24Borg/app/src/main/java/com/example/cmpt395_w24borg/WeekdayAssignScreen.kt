@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -103,6 +105,24 @@ fun WeekdayAssignScreen(
                             fontSize = 25.sp
                         )
                     }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                            navController.navigateUp()
+                        },
+                        modifier = Modifier
+                            .padding(end = 25.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Save,
+                            contentDescription = "Save",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
                 }
             )
         }
@@ -136,25 +156,6 @@ fun WeekdayAssignScreen(
             }
             item {
                 DropdownForStaff4(context, staffList, dayName, previousClosingIds, closingShift)
-            }
-            item {
-                Button(
-                    onClick = {
-                        saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
-                        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                        navController.navigateUp()
-                    },
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .padding(16.dp),
-                    shape = RectangleShape,
-                    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(
-                        text = "Save",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
             }
         }
     }
