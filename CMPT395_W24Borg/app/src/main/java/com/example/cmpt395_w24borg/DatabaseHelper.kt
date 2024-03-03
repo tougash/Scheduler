@@ -14,7 +14,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 15
+        const val DATABASE_VERSION = 16
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -113,6 +113,12 @@ class DatabaseHelper(context: Context) :
         insertStaff(db, "Flay", "Susan", "Sue", "7808722056", "sueflay@email.net", "closing", "active")
         insertStaff(db, "Graves", "Doug", "Douglas", "7808401636", "d.graves@email.com", "opening", "inactive")
         insertStaff(db, "Pepper", "Zoltan", "Z", "7803760085", "zoltnpepper@email.web", "both", "inactive")
+        insertStaff(db, "Anderson", "Michael", "Mike", "5551234567", "mike.anderson@email.com", "both", "active");
+        insertStaff(db, "Gomez", "Maria", "Maria", "9876543210", "mia.gomez@email.org", "both", "active");
+        insertStaff(db, "Walker", "Christopher", "Chris", "1239876543", "chris.walker@email.com", "both", "active");
+        insertStaff(db, "Nguyen", "Jennifer", "Jen", "8765432109", "jen.nguyen@email.com", "both", "active");
+        insertStaff(db, "Baker", "Jonathan", "Jon", "6547890123", "jon.baker@email.org", "both", "active");
+        insertStaff(db, "Thompson", "Linda", "Linda", "7890123456", "lin.thompson@email.net", "both", "active");
 
         // add employee availability for testing
         insertAvailabilityDay(db, 1, "yes", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes", "no", "yes")
@@ -128,6 +134,12 @@ class DatabaseHelper(context: Context) :
         insertAvailabilityDay(db, 11, "yes", "yes", "no", "yes", "yes", "yes", "no", "yes", "no", "yes", "no", "yes")
         insertAvailabilityDay(db, 12, "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no")
         insertAvailabilityDay(db, 13, "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no", "no")
+        insertAvailabilityDay(db, 14, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 15, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 16, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 17, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 18, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+        insertAvailabilityDay(db, 19, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
