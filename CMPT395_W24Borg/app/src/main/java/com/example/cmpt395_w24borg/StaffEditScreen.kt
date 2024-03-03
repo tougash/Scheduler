@@ -71,25 +71,25 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun EditScreen(
     staffId: Int? = null, // makes the passing of the staffId optional for if we're just adding a staff member instead
-    navController: NavController,
-    staffList: List<StaffMember>? = null // optional: not passed if just adding a staff member
+    navController: NavController
 )
 {
     val context = LocalContext.current
     val today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    val dBHelper = DatabaseHelper(context)
+    var staffList: List<StaffMember> = ArrayList<StaffMember>()
+    staffList = dBHelper.readStaffTable()!! // Refreshes staff table so changes display without leaving the edit screen
 
     // Only for editing a staff member
     var changesMade by remember { mutableStateOf(false) } // checks if a change is made
     var staffToEdit: StaffMember? = null // will remain null if just adding a staff member
-    if (staffList != null) {
-        if (staffId != null) {
-            // If editing an existing staff member, get staff member whose details are to be edited/viewed
-            for (s:StaffMember in staffList) {
-                if(s.id == staffId) {
-                    staffToEdit = s
+    if (staffId != null) {
+        // If editing an existing staff member, get staff member whose details are to be edited/viewed
+        for (s:StaffMember in staffList) {
+            if(s.id == staffId) {
+                staffToEdit = s
 
-                    break
-                }
+                break
             }
         }
     }
@@ -101,12 +101,12 @@ fun EditScreen(
     var email by remember { mutableStateOf(staffToEdit?.email ?: "") }; var isEmailError by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf(staffToEdit?.phone ?: "") }; var isPhoneError by remember { mutableStateOf(false) }
     var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
-    var openTraining by remember { mutableStateOf(when(staffToEdit?.training) {
+    var openTraining by rememberSaveable { mutableStateOf(when(staffToEdit?.training) {
         Training.BOTH -> true
         Training.OPENING -> true
         Training.CLOSING -> false
         else-> false} ?: false) }
-    var closeTraining by remember { mutableStateOf(when(staffToEdit?.training) {
+    var closeTraining by rememberSaveable { mutableStateOf(when(staffToEdit?.training) {
         Training.BOTH -> true
         Training.OPENING -> false
         Training.CLOSING -> true
@@ -126,8 +126,8 @@ fun EditScreen(
                     email != staffToEdit.email ||
                     openTraining != when(staffToEdit.training) {
                         Training.BOTH -> true
-                        Training.OPENING -> false
-                        Training.CLOSING -> true
+                        Training.OPENING -> true
+                        Training.CLOSING -> false
                         else-> false} ||
                     closeTraining != when(staffToEdit.training) {
                         Training.BOTH -> true
@@ -174,8 +174,6 @@ fun EditScreen(
                         IconButton(
                             onClick = {
                                 if (staffToEdit != null && changesMade) {
-                                    println("First name: " + firstName + " Pref name:" + prefName + " Last name:" + lastName + " Email:" + email + " Phone:" + phone)
-                                    println("Errors - First name: " + isFirstNameError + " Pref name:" + isPrefNameError + " Last name:" + isLastNameError + " Email:" + isEmailError + " Phone:" + isPhoneError)
                                     if(!isFirstNameError && !isPrefNameError && !isLastNameError &&
                                         !isEmailError && !isPhoneError){
                                         saveStaffMemberEdits(context, staffId, firstName, prefName, lastName, email, phone,
@@ -186,7 +184,7 @@ fun EditScreen(
                                         Toast.makeText(context, "Changes are invalid.", Toast.LENGTH_LONG).show()
                                     }
                                 } else {
-                                    Toast.makeText(context, "No Changes have been made.", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "No changes have been made.", Toast.LENGTH_LONG).show()
                                 }},
                             modifier = Modifier
                                 .padding(end = 25.dp),
@@ -195,7 +193,7 @@ fun EditScreen(
                             Icon(
                                 imageVector = Icons.Filled.Save,
                                 contentDescription = "Save",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = if (changesMade) MaterialTheme.colorScheme.onPrimaryContainer else Color.Gray,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
@@ -302,7 +300,7 @@ fun EditScreen(
                 TrainingTitleCard()
             }
             item {
-                if (staffId != null) {TrainingStatus(staffId, context,
+                if (staffId != null) {TrainingStatus(staffId, context, openTraining, closeTraining,
                     openTrain = { isChecked ->
                         openTraining = isChecked
                     },
@@ -1264,7 +1262,7 @@ private fun NewTrainingStatus(newOpenTrain: (Boolean) -> Unit, newCloseTrain: (B
     }
 }
 @Composable
-private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) -> Unit, closeTrain: (Boolean) -> Unit) {
+private fun TrainingStatus(staffId: Int, context: Context, openTraining: Boolean, closeTraining: Boolean, openTrain: (Boolean) -> Unit, closeTrain: (Boolean) -> Unit) {
     val openCheckState = rememberSaveable { mutableStateOf(false) }
     val closeCheckState = rememberSaveable { mutableStateOf(false) }
 
@@ -1317,7 +1315,7 @@ private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = openCheckState.value,
+                    checked = openTraining,
                     onCheckedChange = { isChecked ->
                         openCheckState.value = isChecked
                         openTrain(isChecked)
@@ -1329,7 +1327,7 @@ private fun TrainingStatus(staffId: Int, context: Context, openTrain: (Boolean) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = closeCheckState.value,
+                    checked = closeTraining,
                     onCheckedChange = { isChecked ->
                         closeCheckState.value = isChecked
                         closeTrain(isChecked)
