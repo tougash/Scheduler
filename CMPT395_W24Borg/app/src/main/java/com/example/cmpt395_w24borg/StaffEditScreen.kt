@@ -45,7 +45,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -94,7 +96,7 @@ fun EditScreen(
         }
     }
 
-    // Pre-assigns variables if this is an edit screen
+    // Pre-assigns variables and initializes states
     var firstName by remember { mutableStateOf(staffToEdit?.fName ?: "") }; var isFirstNameError by remember { mutableStateOf(false) }
     var prefName by remember { mutableStateOf(staffToEdit?.pName ?: "") }; var isPrefNameError by remember { mutableStateOf(false) }
     var lastName by remember { mutableStateOf(staffToEdit?.lName ?: "") }; var isLastNameError by remember { mutableStateOf(false) }
@@ -119,7 +121,7 @@ fun EditScreen(
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability) {
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
                     lastName != staffToEdit.lName ||
@@ -134,7 +136,8 @@ fun EditScreen(
                         Training.BOTH -> true
                         Training.OPENING -> false
                         Training.CLOSING -> true
-                        else-> false})
+                        else-> false} ||
+                    availability.isNotEmpty() ) // we need to use a different condition, availability is never empty
             onDispose { }
         }
     }
@@ -294,7 +297,7 @@ fun EditScreen(
                     AvailabilityCard(staffId, context) { allAvailability ->
                         availability = allAvailability
                     } } ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
-                else {                                                    ////////////////////////// AVAILABILITY CARD WHEN ADDING A STAFF MEMBER
+                else {                        ////////////////////////// AVAILABILITY CARD WHEN ADDING A STAFF MEMBER
                     NewAvailabilityCard(context) { newAvailability ->
                     availability = newAvailability
                 } }
@@ -999,10 +1002,6 @@ private fun NewAvailabilityCard(context: Context, newAvailability: (List<Boolean
     availData.addAll(closeCheckState.map { it.value })
     availData.addAll(fullCheckState.map { it.value })
     newAvailability(availData)
-
-    // Check if any changes are made to the availability checkboxes, then update database if needed
-    // For later: the update database code can go here when we get to editing availability. Use the variables above to get updated states
-    // For later: save button once we can change availability
 }
 
 private fun AvailabilityFromDB(context: Context, staffId: Int?): List<Boolean> {
@@ -1070,10 +1069,18 @@ private fun AvailabilityCard(staffId: Int, context: Context, allAvailability: (L
         "WednesdayClose", "ThursdayClose", "FridayClose")
     val fullDayCheckboxes = listOf("Sunday", "Saturday")
 
-    // allows for interaction with checkboxes
-    val openCheckState = remember { MutableList(openCheckboxes.size) { mutableStateOf(false) } }
-    val closeCheckState = remember { MutableList(closeCheckboxes.size) { mutableStateOf(false) } }
-    val fullCheckState = remember { MutableList(fullDayCheckboxes.size) { mutableStateOf(false) } }
+    var sunIsAvailable: Boolean = false
+    var satIsAvailable: Boolean = false
+    var mOpenIsAvailable: Boolean = false
+    var mCloseIsAvailable: Boolean = false
+    var tueOpenIsAvailable: Boolean = false
+    var tueCloseIsAvailable: Boolean = false
+    var wOpenIsAvailable: Boolean = false
+    var wCloseIsAvailable: Boolean = false
+    var thuOpenIsAvailable: Boolean = false
+    var thuCloseIsAvailable: Boolean = false
+    var fOpenIsAvailable: Boolean = false
+    var fCloseIsAvailable: Boolean = false
 
     if (cursorForAvailability.moveToFirst()) {
         // Get database column indices
@@ -1090,57 +1097,44 @@ private fun AvailabilityCard(staffId: Int, context: Context, allAvailability: (L
         val fCloseColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_F_CLOSE)
         val satColIndex = cursorForAvailability.getColumnIndex(DatabaseHelper.COLUMN_SAT)
 
-        // Get value of column as boolean
-        val sunIsAvailable = getBoolFromColumn(cursorForAvailability.getString(sunColIndex))
-        // Get index of checkbox in UI
-        val fullSundayIndex = fullDayCheckboxes.indexOf("Sunday")
-        //val fullSundayBox = fullCheckState[fullSundayIndex].value
-        // Set checkbox value to match column value
-        fullCheckState[fullSundayIndex].value = sunIsAvailable
+        sunIsAvailable = getBoolFromColumn(cursorForAvailability.getString(sunColIndex))
+        mOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mOpenColIndex))
+        mCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mCloseColIndex))
+        tueOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueOpenColIndex))
+        tueCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueCloseColIndex))
+        wOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wOpenColIndex))
+        wCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wCloseColIndex))
+        thuOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuOpenColIndex))
+        thuCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuCloseColIndex))
+        fOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fOpenColIndex))
+        fCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fCloseColIndex))
+        satIsAvailable = getBoolFromColumn(cursorForAvailability.getString(satColIndex))
+    }
 
-        val mOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mOpenColIndex))
-        val mOpenIndex = openCheckboxes.indexOf("MondayOpen")
-        openCheckState[mOpenIndex].value = mOpenIsAvailable
-
-        val mCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(mCloseColIndex))
-        val mCloseIndex = closeCheckboxes.indexOf("MondayClose")
-        closeCheckState[mCloseIndex].value = mCloseIsAvailable
-
-        val tueOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueOpenColIndex))
-        val tueOpenIndex = openCheckboxes.indexOf("TuesdayOpen")
-        openCheckState[tueOpenIndex].value = tueOpenIsAvailable
-
-        val tueCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(tueCloseColIndex))
-        val tueCloseIndex = closeCheckboxes.indexOf("TuesdayClose")
-        closeCheckState[tueCloseIndex].value = tueCloseIsAvailable
-
-        val wOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wOpenColIndex))
-        val wOpenIndex = openCheckboxes.indexOf("WednesdayOpen")
-        openCheckState[wOpenIndex].value = wOpenIsAvailable
-
-        val wCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(wCloseColIndex))
-        val wCloseIndex = closeCheckboxes.indexOf("WednesdayClose")
-        closeCheckState[wCloseIndex].value = wCloseIsAvailable
-
-        val thuOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuOpenColIndex))
-        val thuOpenIndex = openCheckboxes.indexOf("ThursdayOpen")
-        openCheckState[thuOpenIndex].value = thuOpenIsAvailable
-
-        val thuCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(thuCloseColIndex))
-        val thuCloseIndex = closeCheckboxes.indexOf("ThursdayClose")
-        closeCheckState[thuCloseIndex].value = thuCloseIsAvailable
-
-        val fOpenIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fOpenColIndex))
-        val fOpenIndex = openCheckboxes.indexOf("FridayOpen")
-        openCheckState[fOpenIndex].value = fOpenIsAvailable
-
-        val fCloseIsAvailable = getBoolFromColumn(cursorForAvailability.getString(fCloseColIndex))
-        val fCloseIndex = closeCheckboxes.indexOf("FridayClose")
-        closeCheckState[fCloseIndex].value = fCloseIsAvailable
-
-        val satIsAvailable = getBoolFromColumn(cursorForAvailability.getString(satColIndex))
-        val fullSaturdayIndex = fullDayCheckboxes.indexOf("Saturday")
-        fullCheckState[fullSaturdayIndex].value = satIsAvailable
+    // Set the states with availability boolean values
+    val openCheckState: List<MutableState<Boolean>> = remember {
+        listOf(
+            mutableStateOf(mOpenIsAvailable),
+            mutableStateOf(tueOpenIsAvailable),
+            mutableStateOf(wOpenIsAvailable),
+            mutableStateOf(thuOpenIsAvailable),
+            mutableStateOf(fOpenIsAvailable),
+        )
+    }
+    val closeCheckState: List<MutableState<Boolean>> = remember {
+        listOf(
+            mutableStateOf(mCloseIsAvailable),
+            mutableStateOf(tueCloseIsAvailable),
+            mutableStateOf(wCloseIsAvailable),
+            mutableStateOf(thuCloseIsAvailable),
+            mutableStateOf(fCloseIsAvailable)
+        )
+    }
+    val fullCheckState: List<MutableState<Boolean>> = remember {
+        listOf(
+            mutableStateOf(sunIsAvailable),
+            mutableStateOf(satIsAvailable)
+        )
     }
 
     Card(
@@ -1188,7 +1182,7 @@ private fun AvailabilityCard(staffId: Int, context: Context, allAvailability: (L
                 for (i in openCheckboxes.indices) {
                     Checkbox(
                         checked = openCheckState[i].value,
-                        onCheckedChange = { isChecked -> openCheckState[i].value = !isChecked },
+                        onCheckedChange = { isChecked -> openCheckState[i].value = isChecked },
                         enabled = true
                     )
                 }
@@ -1269,9 +1263,6 @@ private fun AvailabilityCard(staffId: Int, context: Context, allAvailability: (L
     availData.addAll(fullCheckState.map { it.value })
     allAvailability(availData)
 
-    // Check if any changes are made to the availability checkboxes, then update database if needed
-    // For later: the update database code can go here when we get to editing availability. Use the variables above to get updated states
-    // For later: save button once we can change availability
     dbHelper.close()
     cursorForAvailability.close()
 }
