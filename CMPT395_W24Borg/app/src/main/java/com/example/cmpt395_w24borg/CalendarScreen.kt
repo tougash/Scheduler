@@ -358,8 +358,6 @@ fun GetAssignedShifts(context: Context): Map<LocalDate, List<Pair<Int, String>>>
 
             cursorForShifts.moveToNext()
         }
-    } else {
-        println("No shifts")
     }
 
     cursorForShifts.close()
