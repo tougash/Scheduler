@@ -1,9 +1,13 @@
 package com.example.cmpt395_w24borg
 
+import androidx.compose.material3.DatePicker
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.util.Log
+import android.widget.DatePicker
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
@@ -31,6 +36,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,8 +74,11 @@ import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,6 +129,8 @@ fun EditScreen(
     var staffStatus = staffToEdit?.status == "active"
     var deactivateDialog by remember { mutableStateOf(false) }
     var reactivateDialog by remember { mutableStateOf(false) }
+    var datePickerDialog by remember { mutableStateOf(false) }
+    val timeOffReqs = remember { mutableStateListOf<LocalDate>() }
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
@@ -323,6 +336,34 @@ fun EditScreen(
                     }
                 ) }
             }
+            item {
+                Spacer(modifier = Modifier.height(12.dp)) ////////////////////////////////////////// AVAILABILITY EXCEPTIONS
+                TimeOffTitleCard()
+            }
+            item { Spacer(modifier = Modifier.height(12.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
+            timeOffReqs.forEach { timeOffReq ->
+                item {
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(text = timeOffReq.toString())
+                }
+            }
+            item {
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = { datePickerDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RectangleShape
+                ) {
+                    Text("Add Time Off", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
             if (staffId != null) { ///////////////////////////////////////////////////////////////// DEACTIVATE/REACTIVATE A STAFF MEMBER
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -334,23 +375,40 @@ fun EditScreen(
                         ) {
                             Text("DEACTIVATE")
                         }
+                    } else {
+                        Button(
+                            onClick = { reactivateDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                            shape = RectangleShape
+                        ) {
+                            Text("ACTIVATE")
+                        }
                     }
-                    else {Button(
-                        onClick = { reactivateDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                        shape = RectangleShape
-                    ) {
-                        Text("ACTIVATE")
-                    }}
                 }
             }
         }
     }
+
     if (!isValid) {
         ErrorDialogBox(onDismiss = { isValid = true })
     }
 
-    if (deactivateDialog) {
+    if (datePickerDialog) { //////////////////////////////////////////////////////////////////////// INVOKES THE DATEPICKER WHEN ADD TIME OFF BUTTON IS PRESSED
+        DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF REQUESTS TO A LIST FOR UI TO DISPLAY
+            onDismiss = { datePickerDialog = false },
+            onDateSelect = { selectedDate ->
+                if (!timeOffReqs.contains(selectedDate)) {
+                    timeOffReqs.add(selectedDate)
+                } else {
+                    Toast.makeText(context, "You have already requested that date.", Toast.LENGTH_LONG).show()
+                }
+                datePickerDialog = false
+                println("Date added: $selectedDate")
+            }
+        )
+    }
+
+    if (deactivateDialog) { //////////////////////////////////////////////////////////////////////// DEACTIVATING STAFF MEMBER
         AlertDialog(
             onDismissRequest = { deactivateDialog = false },
             title = {
@@ -391,7 +449,7 @@ fun EditScreen(
             }
         )
     }
-    if (reactivateDialog) {
+    if (reactivateDialog) { //////////////////////////////////////////////////////////////////////// REACTIVATING STAFF MEMBER
         AlertDialog(
             onDismissRequest = { deactivateDialog = false },
             title = {
@@ -1442,5 +1500,77 @@ private fun removeUpcomingShifts(context: Context, staffId: Int, today: String) 
 
     cursorForShifts.close()
     db.close()
+}
+
+@Composable
+private fun TimeOffTitleCard() {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        ),
+        modifier = Modifier
+            .fillMaxWidth(),
+        shape = RectangleShape
+    ) {
+        Text(
+            modifier = Modifier.padding(10.dp),
+            text = "Request Time Off",
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+    }
+}
+
+// referenced from: https://github.com/MariaLuiza-CS/DateAndTimePicker/blob/main/app/src/main/java/com/example/dateandtimepicker/MainActivity.kt
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) {
+    // this disables any dates outside of the current month AND the days before the current date
+    val state = rememberDatePickerState(selectableDates = PastOrPresentSelectableDates)
+
+    val dateColors = DatePickerDefaults.colors(
+        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+        selectedDayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        todayContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        todayDateBorderColor = MaterialTheme.colorScheme.onTertiaryContainer
+    )
+    DatePickerDialog(
+        onDismissRequest = {
+            onDismiss() },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    // if user doesn't select a date but presses OK, it will default to today's date
+                    // if user selects a date, it will add 86400000 milliseconds (the conversion is a day off for some reason)
+                    val selectedDate = (state.selectedDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
+                    if (selectedDate != null) {
+                        onDateSelect(selectedDate)
+                    }
+                    println("Date: $selectedDate")
+                }
+            ) {
+                Text("OK", color = MaterialTheme.colorScheme.onSurface)
+            } },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                }
+            ) {
+                Text("CANCEL", color = MaterialTheme.colorScheme.onSurface)
+            } },
+    ) {
+        DatePicker(
+            state = state,
+            colors = dateColors
+        )
+    }
+}
+
+private fun ConvertMillisToDate(millis: Long): LocalDate {
+    return Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.of("America/Edmonton"))
+        .toLocalDate()
 }
 
