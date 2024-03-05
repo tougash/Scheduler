@@ -122,8 +122,8 @@ fun WeekendAssignScreen(
                     IconButton(
                         onClick = {
                             saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                             navController.navigateUp()
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier
                             .padding(end = 25.dp)
@@ -155,12 +155,12 @@ fun WeekendAssignScreen(
                 FullTitleCard()
             }
             item {
-                DropdownForStaff1(context, shiftDay, staffList, previousShiftIDs, shiftIDs) {
+                DropdownForStaff1(dbHelper, calendarDate, context, shiftDay, staffList, previousShiftIDs, shiftIDs) {
                     selectedStaff1 = it
                 }
             }
             item {
-                DropdownForStaff2(context, shiftDay, staffList, previousShiftIDs, shiftIDs, selectedStaff1) {
+                DropdownForStaff2(dbHelper, calendarDate, context, shiftDay, staffList, previousShiftIDs, shiftIDs, selectedStaff1) {
                     selectedStaff2 = it
                 }
             }
@@ -245,14 +245,15 @@ private fun FullTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember?) -> Unit) {
+private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
     // Filter based on availability
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active" }
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
     if (shiftIDs[0] > 0) {
@@ -318,14 +319,15 @@ private fun DropdownForStaff1(context: Context, shift: ShiftTimes, staffList: Li
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember?) -> Unit) {
+private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, shift: ShiftTimes, staffList: List<StaffMember>, previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>, selectedStaff1: StaffMember?, onSelectionChange: (StaffMember?) -> Unit) {
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
 
     // Filter based on availability
-    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active" }
+    val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // Check if staff members have already been scheduled
     if (shiftIDs[1] > 0) {

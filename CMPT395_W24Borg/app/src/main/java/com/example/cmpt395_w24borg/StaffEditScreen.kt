@@ -1,13 +1,11 @@
 package com.example.cmpt395_w24borg
 
 import androidx.compose.material3.DatePicker
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.util.Log
-import android.widget.DatePicker
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -67,18 +63,15 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
-import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -248,58 +241,68 @@ fun EditScreen(
             contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item{
+            item {
                 InfoTitleCard()
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                FirstNameField( { value ->
-                    firstName = value
-                },
-                onValidationError = { isError ->
-                    isFirstNameError = isError
-                },
-                    staffToEdit?.fName )
+                FirstNameField(
+                    { value ->
+                        firstName = value
+                    },
+                    onValidationError = { isError ->
+                        isFirstNameError = isError
+                    },
+                    staffToEdit?.fName
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                PreferredNameField(context, {
-                    value -> prefName = value
-                },
+                PreferredNameField(
+                    context, { value ->
+                        prefName = value
+                    },
                     onValidationError = { isError ->
                         isPrefNameError = isError
                     },
-                    staffToEdit?.pName )
+                    staffToEdit?.pName
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                LastNameField({ value ->
-                    lastName = value
-                },
+                LastNameField(
+                    { value ->
+                        lastName = value
+                    },
                     onValidationError = { isError ->
                         isLastNameError = isError
                     },
-                    staffToEdit?.lName )
+                    staffToEdit?.lName
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                EmailField({ value ->
-                    email = value
-                },
+                EmailField(
+                    { value ->
+                        email = value
+                    },
                     onValidationError = { isError ->
                         isEmailError = isError
                     },
-                    staffToEdit?.email )
+                    staffToEdit?.email
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                PhoneField({ value ->
-                    phone = value
-                },
+                PhoneField(
+                    { value ->
+                        phone = value
+                    },
                     onValidationError = { isError ->
                         isPhoneError = isError
                     },
-                    staffToEdit?.phone )
+                    staffToEdit?.phone
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -309,59 +312,66 @@ fun EditScreen(
                 if (staffId != null) {
                     AvailabilityCard(staffId, context) { allAvailability ->
                         availability = allAvailability
-                    } } ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
+                    }
+                } ////////////////////////// AVAILABILITY CARD WHEN EDITING A STAFF MEMBER
                 else {                        ////////////////////////// AVAILABILITY CARD WHEN ADDING A STAFF MEMBER
                     NewAvailabilityCard(context) { newAvailability ->
-                    availability = newAvailability
-                } }
+                        availability = newAvailability
+                    }
+                }
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 TrainingTitleCard()
             }
             item {
-                if (staffId != null) {TrainingStatus(staffId, context, openTraining, closeTraining,
-                    openTrain = { isChecked ->
-                        openTraining = isChecked
-                    },
-                    closeTrain = { isChecked ->
-                        closeTraining = isChecked
-                    })}
-                else {NewTrainingStatus(
-                    newOpenTrain = { isChecked ->
-                        openTraining = isChecked
-                    },
-                    newCloseTrain = { isChecked ->
-                        closeTraining = isChecked
-                    }
-                ) }
-            }
-            item {
-                Spacer(modifier = Modifier.height(12.dp)) ////////////////////////////////////////// AVAILABILITY EXCEPTIONS
-                TimeOffTitleCard()
-            }
-            item { Spacer(modifier = Modifier.height(12.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
-            timeOffReqs.forEach { timeOffReq ->
-                item {
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(text = timeOffReq.toString())
+                if (staffId != null) {
+                    TrainingStatus(staffId, context, openTraining, closeTraining,
+                        openTrain = { isChecked ->
+                            openTraining = isChecked
+                        },
+                        closeTrain = { isChecked ->
+                            closeTraining = isChecked
+                        })
+                } else {
+                    NewTrainingStatus(
+                        newOpenTrain = { isChecked ->
+                            openTraining = isChecked
+                        },
+                        newCloseTrain = { isChecked ->
+                            closeTraining = isChecked
+                        }
+                    )
                 }
             }
-            item {
-                Spacer(modifier = Modifier.height(10.dp))
-                Button(
-                    onClick = { datePickerDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RectangleShape
-                ) {
-                    Text("Add Time Off", color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
+            if (staffId != null) { ////////////////////////////////////////// AVAILABILITY EXCEPTIONS
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TimeOffTitleCard()
+                }
+                item { Spacer(modifier = Modifier.height(12.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
+                timeOffReqs.forEach { timeOffReq ->
+                    item {
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(text = timeOffReq.toString())
+                    }
+                }
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = { datePickerDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        shape = RectangleShape
+                    ) {
+                        Text("Add Time Off", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
             if (staffId != null) { ///////////////////////////////////////////////////////////////// DEACTIVATE/REACTIVATE A STAFF MEMBER
@@ -398,7 +408,10 @@ fun EditScreen(
             onDismiss = { datePickerDialog = false },
             onDateSelect = { selectedDate ->
                 if (!timeOffReqs.contains(selectedDate)) {
-                    timeOffReqs.add(selectedDate)
+                    if (staffId != null) {
+                        dBHelper.insertAvailabilityException(dBHelper.writableDatabase, staffId, selectedDate.toString())
+                        timeOffReqs.add(selectedDate)
+                    }
                 } else {
                     Toast.makeText(context, "You have already requested that date.", Toast.LENGTH_LONG).show()
                 }

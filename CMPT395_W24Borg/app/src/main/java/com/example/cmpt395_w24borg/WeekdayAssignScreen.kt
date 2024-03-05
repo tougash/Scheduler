@@ -110,8 +110,8 @@ fun WeekdayAssignScreen(
                     IconButton(
                         onClick = {
                             saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                             navController.navigateUp()
+                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier
                             .padding(end = 25.dp)
@@ -143,19 +143,19 @@ fun WeekdayAssignScreen(
                 OpenTitleCard()
             }
             item {
-                DropdownForStaff1(context, staffList, dayName, previousOpeningIds, openingShift)
+                DropdownForStaff1(dbHelper, calendarDate, context, staffList, dayName, previousOpeningIds, openingShift)
             }
             item {
-                DropdownForStaff2(context, staffList, dayName, previousOpeningIds, openingShift)
+                DropdownForStaff2(dbHelper, calendarDate, context, staffList, dayName, previousOpeningIds, openingShift)
             }
             item {
                 CloseTitleCard()
             }
             item {
-                DropdownForStaff3(context, staffList, dayName, previousClosingIds, closingShift)
+                DropdownForStaff3(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
             }
             item {
-                DropdownForStaff4(context, staffList, dayName, previousClosingIds, closingShift)
+                DropdownForStaff4(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
             }
         }
     }
@@ -257,7 +257,7 @@ private fun OpenTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, day:String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day:String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -267,7 +267,8 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -337,7 +338,7 @@ private fun DropdownForStaff1(context: Context, staffList: List<StaffMember>, da
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, day: String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -347,7 +348,8 @@ private fun DropdownForStaff2(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -439,7 +441,7 @@ private fun CloseTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, day:String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day:String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_CLOSE
@@ -449,7 +451,8 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
@@ -520,7 +523,7 @@ private fun DropdownForStaff3(context: Context, staffList: List<StaffMember>, da
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_CLOSE
@@ -530,7 +533,8 @@ private fun DropdownForStaff4(context: Context, staffList: List<StaffMember>, da
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"}
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not

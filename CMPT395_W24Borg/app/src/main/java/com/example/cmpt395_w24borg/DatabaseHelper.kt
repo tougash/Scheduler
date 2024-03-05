@@ -8,13 +8,14 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.example.cmpt395_w24borg.objects.ShiftTimes
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
+import java.time.LocalDate
 
 class DatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 18
+        const val DATABASE_VERSION = 19
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -55,8 +56,7 @@ class DatabaseHelper(context: Context) :
         const val TABLE_AVAILABILITY_EXCEPTION = "AVAILABILITY_EXCEPTION"
         const val COLUMN_EXCEPTION_ID = "ID"
         const val COLUMN_EXCEPTION_STAFF_ID = "STAFF_ID"
-        const val COLUMN_DAY_OF_MONTH = "DAY_OF_MONTH"
-        const val COLUMN_CANNOT_TIME = "CANNOT_TIME"
+        const val COLUMN_DATE = "DATE"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -85,7 +85,7 @@ class DatabaseHelper(context: Context) :
         val CREATE_AVAILABILITY_EXCEPTION_TABLE = (
                 "CREATE TABLE $TABLE_AVAILABILITY_EXCEPTION ($COLUMN_EXCEPTION_ID INTEGER " +
                         "PRIMARY KEY AUTOINCREMENT, $COLUMN_EXCEPTION_STAFF_ID INTEGER, " +
-                        "$COLUMN_DAY_OF_MONTH TEXT, $COLUMN_CANNOT_TIME TEXT)"
+                        "$COLUMN_DATE TEXT)"
                 )
 
         // Execute the queries to create the tables
@@ -197,6 +197,14 @@ class DatabaseHelper(context: Context) :
         return exists
     }
 
+    fun hasAvailabilityException(db: SQLiteDatabase, staffId: String, selectedDate: String): Boolean {
+        val query = ("SELECT * FROM $TABLE_AVAILABILITY_EXCEPTION WHERE $COLUMN_STAFF_ID = ? AND $COLUMN_DATE = ?")
+        val cursor = db.rawQuery(query, arrayOf(staffId, selectedDate))
+        val hasException = cursor.count > 0
+        cursor.close()
+        return hasException
+    }
+
     fun insertAvailabilityDay(db: SQLiteDatabase, staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
     String, tClose: String, wOpen: String, wClose: String, thOpen: String, thClose: String, fOpen:
                               String, fClose: String, sat: String) {
@@ -219,11 +227,10 @@ class DatabaseHelper(context: Context) :
         db.insert(TABLE_AVAILABILITY_DAYS, null, values)
     }
 
-    fun insertAvailabilityException(db: SQLiteDatabase, staffId: Int, dayOfMonth: String, cannotTime: String) {
+    fun insertAvailabilityException(db: SQLiteDatabase, staffId: Int, date: String) {
         val values = ContentValues().apply {
             put(COLUMN_EXCEPTION_STAFF_ID, staffId)
-            put(COLUMN_DAY_OF_MONTH, dayOfMonth)
-            put(COLUMN_CANNOT_TIME, cannotTime)
+            put(COLUMN_DATE, date)
         }
 
         db.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
