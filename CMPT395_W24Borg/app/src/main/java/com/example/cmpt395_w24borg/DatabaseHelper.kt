@@ -15,7 +15,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 19
+        const val DATABASE_VERSION = 21
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -197,6 +197,7 @@ class DatabaseHelper(context: Context) :
         return exists
     }
 
+    // true if staff has an availability exception for the specified date
     fun hasAvailabilityException(db: SQLiteDatabase, staffId: String, selectedDate: String): Boolean {
         val query = ("SELECT * FROM $TABLE_AVAILABILITY_EXCEPTION WHERE $COLUMN_STAFF_ID = ? AND $COLUMN_DATE = ?")
         val cursor = db.rawQuery(query, arrayOf(staffId, selectedDate))
@@ -228,12 +229,14 @@ class DatabaseHelper(context: Context) :
     }
 
     fun insertAvailabilityException(db: SQLiteDatabase, staffId: Int, date: String) {
-        val values = ContentValues().apply {
-            put(COLUMN_EXCEPTION_STAFF_ID, staffId)
-            put(COLUMN_DATE, date)
+        // check that the exception has not already been added
+        if (!hasAvailabilityException(db, staffId.toString(), date)) {
+            val values = ContentValues().apply {
+                put(COLUMN_EXCEPTION_STAFF_ID, staffId)
+                put(COLUMN_DATE, date)
+            }
+            db.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
         }
-
-        db.insert(TABLE_AVAILABILITY_EXCEPTION, null, values)
     }
 
     fun readStaffTable(): List<StaffMember>? {

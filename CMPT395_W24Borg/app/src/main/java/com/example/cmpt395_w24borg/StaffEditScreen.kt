@@ -1,5 +1,6 @@
 package com.example.cmpt395_w24borg
 
+import android.annotation.SuppressLint
 import androidx.compose.material3.DatePicker
 import androidx.compose.ui.unit.dp
 import android.content.ContentValues
@@ -128,6 +129,9 @@ fun EditScreen(
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
         DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability) {
+            // load data from database into timeOffReqs
+            getAvailabilityExceptions(context, staffId, timeOffReqs)
+
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
                     lastName != staffToEdit.lName ||
@@ -498,6 +502,24 @@ fun EditScreen(
         )
     }
 }
+
+@SuppressLint("Range")
+private fun getAvailabilityExceptions(context: Context, staffId: Int?, timeOffReqs: MutableList<LocalDate>) {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+    val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' ", null)
+
+    while (cursor.moveToNext()) {
+        val dateString = cursor.getString(cursor.getColumnIndex(DatabaseHelper.COLUMN_DATE))
+        val date = LocalDate.parse(dateString)
+        if (!timeOffReqs.contains(date)) {
+            timeOffReqs.add(date)
+        }
+    }
+    cursor.close()
+    db.close()
+}
+
 
 // this function will add the new staff member to the database
 private fun AddStaffMember(
