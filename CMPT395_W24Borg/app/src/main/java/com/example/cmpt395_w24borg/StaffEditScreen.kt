@@ -385,7 +385,10 @@ fun EditScreen(
                                 )
                                 //////////////////////////////////////////////////////////////////// BUTTON TO REMOVE TIME OFF
                                 Button(
-                                    onClick = { /* TODO */ },
+                                    onClick = {
+                                        dBHelper.removeAvailabilityException(dBHelper.writableDatabase, staffId, timeOffReq.toString())
+                                        timeOffReqs.remove(timeOffReq)
+                                              },
                                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
                                     Icon(

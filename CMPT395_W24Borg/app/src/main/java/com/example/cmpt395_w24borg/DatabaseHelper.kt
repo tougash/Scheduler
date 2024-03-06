@@ -239,6 +239,12 @@ class DatabaseHelper(context: Context) :
         }
     }
 
+    fun removeAvailabilityException(db: SQLiteDatabase, staffId: Int, date: String) {
+        val whereClause = "$COLUMN_STAFF_ID = ? AND $COLUMN_SHIFT_DATE = ?"
+        val whereArgs = arrayOf(staffId.toString(), date)
+        db.delete(TABLE_AVAILABILITY_EXCEPTION, whereClause, whereArgs)
+    }
+
     fun readStaffTable(): List<StaffMember>? {
         val db = this.readableDatabase
         val cursorForStaff: Cursor = db.rawQuery("SELECT * FROM $TABLE_STAFF", null)
