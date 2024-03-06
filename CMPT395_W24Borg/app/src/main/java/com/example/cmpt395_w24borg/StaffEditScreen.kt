@@ -26,6 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,15 +67,18 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
+import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -353,11 +359,44 @@ fun EditScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     TimeOffTitleCard()
                 }
-                item { Spacer(modifier = Modifier.height(12.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
+                item { Spacer(modifier = Modifier.height(5.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
                 timeOffReqs.forEach { timeOffReq ->
                     item {
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Text(text = timeOffReq.toString())
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            ),
+                            modifier = Modifier
+                                .height(50.dp)
+                                .width(300.dp)
+                                .padding(vertical = 2.dp),
+                            shape = RectangleShape
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxSize().padding(start = 10.dp)
+                            ) {
+                                Text(
+                                    text = "${FormatDateForDisplay(timeOffReq.toString())}",
+                                    textAlign = TextAlign.Start,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                //////////////////////////////////////////////////////////////////// BUTTON TO REMOVE TIME OFF
+                                Button(
+                                    onClick = { /* TODO */ },
+                                    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Remove",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+                        //Text(text = timeOffReq.toString())
                     }
                 }
                 item {
@@ -408,7 +447,7 @@ fun EditScreen(
     }
 
     if (datePickerDialog) { //////////////////////////////////////////////////////////////////////// INVOKES THE DATEPICKER WHEN ADD TIME OFF BUTTON IS PRESSED
-        DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF REQUESTS TO A LIST FOR UI TO DISPLAY
+        DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF TO A LIST FOR UI TO DISPLAY
             onDismiss = { datePickerDialog = false },
             onDateSelect = { selectedDate ->
                 if (!timeOffReqs.contains(selectedDate)) {
@@ -417,10 +456,9 @@ fun EditScreen(
                         timeOffReqs.add(selectedDate)
                     }
                 } else {
-                    Toast.makeText(context, "You have already requested that date.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "You have already added that date.", Toast.LENGTH_LONG).show()
                 }
                 datePickerDialog = false
-                println("Date added: $selectedDate")
             }
         )
     }
@@ -1549,7 +1587,7 @@ private fun TimeOffTitleCard() {
     ) {
         Text(
             modifier = Modifier.padding(10.dp),
-            text = "Request Time Off",
+            text = "Time Off",
             fontSize = 18.sp,
             color = MaterialTheme.colorScheme.onTertiaryContainer
         )
@@ -1607,5 +1645,13 @@ private fun ConvertMillisToDate(millis: Long): LocalDate {
     return Instant.ofEpochMilli(millis)
         .atZone(ZoneId.of("America/Edmonton"))
         .toLocalDate()
+}
+
+private fun FormatDateForDisplay(calendarDate: String): String? {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
+    val outputFormat = SimpleDateFormat("EEEE MMM d, yyyy", Locale.CANADA)
+
+    val date = inputFormat.parse(calendarDate)
+    return date?.let { outputFormat.format(it) }
 }
 
