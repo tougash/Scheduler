@@ -113,7 +113,7 @@ fun EditScreen(
     var lastName by remember { mutableStateOf(staffToEdit?.lName ?: "") }; var isLastNameError by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf(staffToEdit?.email ?: "") }; var isEmailError by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf(staffToEdit?.phone ?: "") }; var isPhoneError by remember { mutableStateOf(false) }
-    var readAvailability = AvailabilityFromDB(context, staffId)
+    val initialAvailability = AvailabilityFromDB(context, staffId)
     var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
     var openTraining by rememberSaveable { mutableStateOf(when(staffToEdit?.training) {
         Training.BOTH -> true
@@ -153,7 +153,7 @@ fun EditScreen(
                         Training.OPENING -> false
                         Training.CLOSING -> true
                         else-> false} ||
-                    availability.isNotEmpty() ) // we need to use a different condition, availability is never empty
+                    availability != initialAvailability )
             onDispose { }
         }
     }
