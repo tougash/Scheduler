@@ -114,7 +114,7 @@ fun EditScreen(
     var email by remember { mutableStateOf(staffToEdit?.email ?: "") }; var isEmailError by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf(staffToEdit?.phone ?: "") }; var isPhoneError by remember { mutableStateOf(false) }
     val initialAvailability = AvailabilityFromDB(context, staffId)
-    var availability by remember { mutableStateOf<List<Boolean>>(emptyList()) }
+    var availability by remember { mutableStateOf(initialAvailability) }
     var openTraining by rememberSaveable { mutableStateOf(when(staffToEdit?.training) {
         Training.BOTH -> true
         Training.OPENING -> true
@@ -130,6 +130,7 @@ fun EditScreen(
     var deactivateDialog by remember { mutableStateOf(false) }
     var reactivateDialog by remember { mutableStateOf(false) }
     var datePickerDialog by remember { mutableStateOf(false) }
+    var exitDialog by remember { mutableStateOf(false) }
     val timeOffReqs = remember { mutableStateListOf<LocalDate>() }
 
     if (staffToEdit != null) {
@@ -163,7 +164,16 @@ fun EditScreen(
             CenterAlignedTopAppBar(
                 navigationIcon = {
                     IconButton(
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            if(changesMade)
+                            {
+                                exitDialog = true
+                            }
+                            else
+                            {
+                                navController.navigateUp()
+                            }
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.Filled.ArrowBack,
@@ -376,7 +386,9 @@ fun EditScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxSize().padding(start = 10.dp)
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(start = 10.dp)
                             ) {
                                 Text(
                                     text = "${FormatDateForDisplay(timeOffReq.toString())}",
@@ -449,6 +461,37 @@ fun EditScreen(
         ErrorDialogBox(onDismiss = { isValid = true })
     }
 
+    if(exitDialog)
+    {
+        AlertDialog(
+            onDismissRequest = { exitDialog = false },
+            title = {
+                Text("Unsaved Changes")
+            },
+            text = {
+                Text("There are unsaved changes. Would you still like to Exit?.",
+                    fontSize = 16.sp)
+            },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = { navController.navigateUp() }
+                ) {
+                    Text("EXIT", color = MaterialTheme.colorScheme.tertiary)
+                }
+            },
+            dismissButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        exitDialog = false
+                    }
+                ) {
+                    Text("STAY", color = MaterialTheme.colorScheme.tertiary)
+                }
+            }
+        )
+    }
     if (datePickerDialog) { //////////////////////////////////////////////////////////////////////// INVOKES THE DATEPICKER WHEN ADD TIME OFF BUTTON IS PRESSED
         DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF TO A LIST FOR UI TO DISPLAY
             onDismiss = { datePickerDialog = false },
