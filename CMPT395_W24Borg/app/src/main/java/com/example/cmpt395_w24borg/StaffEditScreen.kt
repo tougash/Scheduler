@@ -149,13 +149,13 @@ fun EditScreen(
     var datePickerDialog by remember { mutableStateOf(false) }
     var exitDialog by remember { mutableStateOf(false) }
     // load data from database into initialTimeOffReqs
-    val initialTimeOffReqs = getAvailabilityExceptions(context, staffId)
+    val initialTimeOffReqs = getAvailabilityExceptions(context, staffId, today)
     var timeOffReqs by remember { mutableStateOf(initialTimeOffReqs.toMutableList()) }
 
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.size, initialTimeOffReqs.size) {
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -395,8 +395,8 @@ fun EditScreen(
                     TimeOffTitleCard()
                 }
                 item { Spacer(modifier = Modifier.height(5.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
-                timeOffReqs.forEach { timeOffReq ->
-                    item {
+                timeOffReqs.forEachIndexed { index, timeOffReq ->
+                    item(key = timeOffReq.toString()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Card(
                             colors = CardDefaults.cardColors(
@@ -423,8 +423,9 @@ fun EditScreen(
                                 //////////////////////////////////////////////////////////////////// BUTTON TO REMOVE TIME OFF
                                 Button(
                                     onClick = {
-                                        timeOffReqs.remove(timeOffReq)
-                                        timeOffReqs = timeOffReqs.toList().toMutableList()
+                                        timeOffReqs = timeOffReqs.toMutableList().apply {
+                                            removeAt(index)
+                                        }
                                               },
                                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
@@ -533,11 +534,18 @@ fun EditScreen(
             onEndDateSelect = { selectedEndDate ->
                 if (!timeOffReqs.contains(selectedEndDate)) {
                     if (staffId != null) {
-                        /* TODO */// for each date from selectedStartDate + 1 to selectedEndDate, add the date
-                        for (date in selectedStartDate.plusDays(1)..selectedEndDate) { // selectedStartDate cannot be referenced here ????
-                            timeOffReqs.add(date)
+                        val selectedStartDate = timeOffReqs.lastOrNull()
+                        if (selectedStartDate != null) {
+                            // for each date from selectedStartDate + 1 to selectedEndDate, add the date
+                            val dates = mutableListOf<LocalDate>()
+                            var currentDate = selectedStartDate.plusDays(1)
+                            while (currentDate <= selectedEndDate) {
+                                dates.add(currentDate)
+                                currentDate = currentDate.plusDays(1)
+                            }
+                            timeOffReqs.addAll(dates)
+                            timeOffReqs = timeOffReqs.toList().toMutableList()
                         }
-                        timeOffReqs = timeOffReqs.toList().toMutableList()
                     }
                 }
             }
@@ -623,12 +631,12 @@ fun EditScreen(
 }
 
 @SuppressLint("Range")
-private fun getAvailabilityExceptions(context: Context, staffId: Int?): List<LocalDate> {
+private fun getAvailabilityExceptions(context: Context, staffId: Int?, today: String): List<LocalDate> {
     var availabilityExceptions = mutableListOf<LocalDate>()
 
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' ", null)
+    val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_DATE}>='$today'", null)
 
     while (cursor.moveToNext()) {
         val dateString = cursor.getString(cursor.getColumnIndex(DatabaseHelper.COLUMN_DATE))
