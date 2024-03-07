@@ -15,7 +15,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 21
+        const val DATABASE_VERSION = 23
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -102,8 +102,8 @@ class DatabaseHelper(context: Context) :
         // add employees for testing
         insertStaff(db, "Brown", "Sam", "Sam", "7805554545", "sam@email.com", "both", "active")
         insertStaff(db, "White","Emily", "Emily", "7807891234", "emily@email.com", "closing", "active")
-        insertStaff(db, "Davis", "John", "John", "7805556789", "john@email.com", "closing", "active")
-        insertStaff(db, "Turner", "Alex", "Alex", "7803339876", "alex@email.com", "opening", "active")
+        insertStaff(db, "Davis", "John", "Johnny", "7805556789", "john@email.com", "closing", "active")
+        insertStaff(db, "Turner", "Alexander", "Alex", "7803339876", "alex@email.com", "opening", "active")
         insertStaff(db, "Robinson", "Mia", "Mia", "7808765432", "mia@email.com", "opening", "active")
         insertStaff(db, "Rodriguez", "Carlos", "Carlos", "7804441122", "carlos@email.com", "both", "active")
         insertStaff(db, "Smith", "Olivia", "Olivia", "7806668899", "olivia@email.com", "both", "active")
@@ -113,8 +113,8 @@ class DatabaseHelper(context: Context) :
         insertStaff(db, "Flay", "Susan", "Sue", "7808722056", "sueflay@email.net", "closing", "active")
         insertStaff(db, "Graves", "Doug", "Douglas", "7808401636", "d.graves@email.com", "opening", "inactive")
         insertStaff(db, "Pepper", "Zoltan", "Z", "7803760085", "zoltnpepper@email.web", "both", "inactive")
-        insertStaff(db, "Anderson", "Michael", "Mike", "5551234567", "mike.anderson@email.com", "both", "active");
-        insertStaff(db, "Gomez", "Maria", "Maria", "9876543210", "mia.gomez@email.org", "both", "active");
+        insertStaff(db, "Anderson", "Michael", "Mike", "5551234567", "mike.anderson@email.com", "none", "active");
+        insertStaff(db, "Gomez", "Maria", "Maria", "9876543210", "mia.gomez@email.org", "none", "active");
         insertStaff(db, "Walker", "Christopher", "Chris", "1239876543", "chris.walker@email.com", "both", "active");
         insertStaff(db, "Nguyen", "Jennifer", "Jen", "8765432109", "jen.nguyen@email.com", "both", "active");
         insertStaff(db, "Baker", "Jonathan", "Jon", "6547890123", "jon.baker@email.org", "both", "active");

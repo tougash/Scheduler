@@ -3,9 +3,7 @@ package com.example.cmpt395_w24borg
 import android.content.Context
 import android.database.Cursor
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,16 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -41,13 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -58,8 +51,6 @@ import com.example.cmpt395_w24borg.objects.ShiftTimes
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
 import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,9 +77,12 @@ fun WeekendAssignScreen(
     // Staff IDs assigned to the day
     var shiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
     var previousShiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+    var trainingDialog by remember { mutableStateOf(false) }
 
     // Function to get staff member IDs working on this day
-    shiftIDs = isStaffWorking(context, calendarDate, staffList)
+    if (shiftIDs.all { it == 0 }) {
+        shiftIDs = isStaffWorking(context, calendarDate, staffList)
+    }
 
     Scaffold(
         topBar = {
@@ -121,9 +115,14 @@ fun WeekendAssignScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
-                            navController.navigateUp()
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                            val trainingSatisfied = assessTrainingStatus(dbHelper, shiftIDs, previousShiftIDs)
+                            if (trainingSatisfied) {
+                                saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
+                                Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                            }
+                            else {
+                                trainingDialog = true
+                            }
                         },
                         modifier = Modifier
                             .padding(end = 25.dp)
@@ -166,6 +165,51 @@ fun WeekendAssignScreen(
             }
         }
     }
+
+    if(trainingDialog) {
+        AlertDialog(
+            onDismissRequest = { trainingDialog = false },
+            title = {
+                Text("Insufficient Training")
+            },
+            text = {
+                Text("The current shift assignments do not meet the minimum training requirements. " +
+                        "Please review and select staff qualified to open and close.",
+                    fontSize = 16.sp)
+            },
+            confirmButton = { },
+            dismissButton = {
+                androidx.compose.material3.Button(
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        trainingDialog = false
+                    }
+                ) {
+                    Text("OK", color = MaterialTheme.colorScheme.tertiary)
+                }
+            }
+        )
+    }
+}
+
+private fun assessTrainingStatus(dbHelper: DatabaseHelper, shiftIDs: MutableList<Int>, previousShiftIDs: MutableList<Int>): Boolean {
+    val fullShiftTraining = mutableListOf<Training?>()
+    var trainingSatisfied: Boolean = false
+
+    // No staff have been selected and the change is from a removal
+    if (shiftIDs.all { it == 0 } && !previousShiftIDs.contains(0)) return true
+
+    for (staffId in shiftIDs) {
+        if (staffId != 0) { // Ensure id is not zero
+            fullShiftTraining.add(getTrainingFromID(dbHelper, staffId))
+        }
+    }
+    if (fullShiftTraining.contains(Training.BOTH)) {
+        trainingSatisfied = true
+    }
+
+    println(fullShiftTraining)
+    return trainingSatisfied
 }
 
 private fun saveAssignedShift(
@@ -453,3 +497,26 @@ private fun AlertDialogForShifts (
     )
 
 }
+
+private fun getTrainingFromID (dbHelper: DatabaseHelper, staffId: Int): Training {
+    val db = dbHelper.readableDatabase
+    val cursorForTraining: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'", null)
+    var trainedFor: Training = Training.NONE
+
+    if (cursorForTraining.moveToFirst()) {
+
+        val trainingColIndex = cursorForTraining.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
+        val trainingString = cursorForTraining.getString(trainingColIndex).lowercase()
+
+        trainedFor = when (trainingString) {
+            "opening" -> Training.OPENING
+            "closing" -> Training.CLOSING
+            "both" -> Training.BOTH
+            else -> Training.NONE
+        }
+    }
+
+    cursorForTraining.close()
+    return trainedFor
+}
+
