@@ -245,47 +245,6 @@ fun WeekdayAssignScreen(
     }
 }
 
-
-/*@Composable
-fun DuplicateDialog(onProceed: () -> Unit, onCancel: () -> Unit) {
-    var proceed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { onCancel },
-        title = {
-            Text("Double Shift")
-        },
-        text = {
-            Text(
-                "Warning: A staff member is assigned to both shifts on this day. Would you like to save?",
-                fontSize = 16.sp
-            )
-        },
-        confirmButton = {
-            androidx.compose.material3.Button(
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent
-                ),
-                onClick = {
-                    proceed = true
-                    onProceed()
-                }
-            ) {
-                Text("SAVE", color = MaterialTheme.colorScheme.tertiary)
-            }
-        },
-        dismissButton = {
-            androidx.compose.material3.Button(
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent
-                ),
-                onClick = { onCancel }
-            ) {
-                Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
-            }
-        }
-    )
-}*/
-
 private fun assessTrainingStatus(dbHelper: DatabaseHelper, openingShift: IntArray, closingShift: IntArray, previousOpeningShiftIDs: MutableList<Int>, previousClosingShiftIDs: MutableList<Int>): Boolean {
     val openingShiftTraining = mutableListOf<Training?>()
     val closingShiftTraining = mutableListOf<Training?>()
