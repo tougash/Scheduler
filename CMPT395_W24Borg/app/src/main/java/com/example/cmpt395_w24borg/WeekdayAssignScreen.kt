@@ -77,6 +77,8 @@ fun WeekdayAssignScreen(
     var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
     var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
     var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+    var duplicates by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -84,7 +86,9 @@ fun WeekdayAssignScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            navController.navigateUp()
+                            if(openingShift[0] in closingShift && openingShift[0] != 0){ duplicates = true}
+                            else if(openingShift[1] in closingShift && closingShift[0] != 0){ duplicates = true}
+                            else{navController.navigateUp()}
                         }
                     ) {
                         Icon(
@@ -111,6 +115,7 @@ fun WeekdayAssignScreen(
                         onClick = {
                             saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
                             navController.navigateUp()
+                            saved = true
                             Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier
@@ -158,6 +163,44 @@ fun WeekdayAssignScreen(
                 DropdownForStaff4(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
             }
         }
+
+        if (duplicates && saved) {
+            print("Hello")
+            AlertDialog(
+                onDismissRequest = { duplicates = false },
+                title = {
+                    Text("Double Shit")
+                },
+                text = {
+                    Text(
+                        "An employee is assigned to both shifts on this day. Are you Sure you wish to proceed?",
+                        fontSize = 16.sp
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.Button(
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent
+                        ),
+                        onClick = { navController.navigateUp() }
+                    ) {
+                        Text("EXIT", color = MaterialTheme.colorScheme.tertiary)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.Button(
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent
+                        ),
+                        onClick = { duplicates = false }
+                    ) {
+                        Text("STAY", color = MaterialTheme.colorScheme.tertiary)
+                    }
+                }
+            )
+        }
+
+
     }
 }
 
@@ -267,7 +310,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active"
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -348,7 +391,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift)  && it.status == "active"
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -451,7 +494,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active"
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -533,7 +576,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.id !in shiftMembers && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.status == "active"
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
