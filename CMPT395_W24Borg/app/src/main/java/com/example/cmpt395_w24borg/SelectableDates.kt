@@ -8,12 +8,11 @@ import java.time.ZoneOffset
 
 // referenced from: https://stackoverflow.com/questions/77676317/how-to-disable-future-dates-in-android-compose-material3-datepicker
 @androidx.compose.material3.ExperimentalMaterial3Api
-object PastOrPresentSelectableDates: SelectableDates {
+object PresentSelectableDates: SelectableDates {
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val selectedDate = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
-        val currentMonth = YearMonth.now()
-        return (selectedDate.year == currentMonth.year && selectedDate.month == currentMonth.month) &&
-                !selectedDate.isBefore(LocalDate.now())
+        val currentDate = LocalDate.now()
+        return !selectedDate.isBefore(currentDate)
     }
 
     override fun isSelectableYear(year: Int): Boolean {
