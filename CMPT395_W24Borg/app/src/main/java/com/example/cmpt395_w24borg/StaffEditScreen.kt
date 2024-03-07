@@ -10,6 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,17 +21,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,17 +44,23 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,10 +81,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import androidx.core.text.isDigitsOnly
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -126,6 +142,7 @@ fun EditScreen(
         Training.CLOSING -> true
         else-> false} ?: false)}
     var isValid by remember { mutableStateOf(true) } // to check if all fields are valid
+    var fieldsFilled by remember { mutableStateOf(false) } // to check if the required fields are filled
     var staffStatus = staffToEdit?.status == "active"
     var deactivateDialog by remember { mutableStateOf(false) }
     var reactivateDialog by remember { mutableStateOf(false) }
@@ -137,7 +154,7 @@ fun EditScreen(
         // Observe changes in state/input fields and update changesMade accordingly
         DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability) {
             // load data from database into timeOffReqs
-            getAvailabilityExceptions(context, staffId, timeOffReqs)
+            getAvailabilityExceptions(context, staffId, timeOffReqs, today)
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -157,6 +174,11 @@ fun EditScreen(
                     availability != initialAvailability )
             onDispose { }
         }
+    }
+
+    if (staffToEdit == null) {
+        fieldsFilled = (firstName.isNotEmpty() || prefName.isNotEmpty() || lastName.isNotEmpty() ||
+                email.isNotEmpty() || phone.isNotEmpty())
     }
 
     Scaffold(
@@ -239,12 +261,13 @@ fun EditScreen(
                                 }
                                       else { isValid = false } },
                             modifier = Modifier
-                                .padding(end = 25.dp)
+                                .padding(end = 25.dp),
+                            enabled = fieldsFilled
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AddCircleOutline,
                                 contentDescription = "Add",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = if (fieldsFilled) MaterialTheme.colorScheme.onPrimaryContainer else Color.Gray,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
@@ -379,7 +402,7 @@ fun EditScreen(
                             ),
                             modifier = Modifier
                                 .height(50.dp)
-                                .width(300.dp)
+                                .fillMaxWidth()
                                 .padding(vertical = 2.dp),
                             shape = RectangleShape
                         ) {
@@ -411,7 +434,6 @@ fun EditScreen(
                                 }
                             }
                         }
-                        //Text(text = timeOffReq.toString())
                     }
                 }
                 item {
@@ -469,7 +491,7 @@ fun EditScreen(
                 Text("Unsaved Changes")
             },
             text = {
-                Text("There are unsaved changes. Would you still like to Exit?.",
+                Text("There are unsaved changes. Would you still like to exit?",
                     fontSize = 16.sp)
             },
             confirmButton = {
@@ -487,7 +509,7 @@ fun EditScreen(
                         exitDialog = false
                     }
                 ) {
-                    Text("STAY", color = MaterialTheme.colorScheme.tertiary)
+                    Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
                 }
             }
         )
@@ -495,16 +517,23 @@ fun EditScreen(
     if (datePickerDialog) { //////////////////////////////////////////////////////////////////////// INVOKES THE DATEPICKER WHEN ADD TIME OFF BUTTON IS PRESSED
         DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF TO A LIST FOR UI TO DISPLAY
             onDismiss = { datePickerDialog = false },
-            onDateSelect = { selectedDate ->
-                if (!timeOffReqs.contains(selectedDate)) {
+            onStartDateSelect = { selectedStartDate ->
+                if (!timeOffReqs.contains(selectedStartDate)) {
                     if (staffId != null) {
-                        dBHelper.insertAvailabilityException(dBHelper.writableDatabase, staffId, selectedDate.toString())
-                        timeOffReqs.add(selectedDate)
+                        dBHelper.insertAvailabilityException(dBHelper.writableDatabase, staffId, selectedStartDate.toString())
+                        timeOffReqs.add(selectedStartDate)
                     }
                 } else {
                     Toast.makeText(context, "You have already added that date.", Toast.LENGTH_LONG).show()
                 }
                 datePickerDialog = false
+            },
+            onEndDateSelect = { selectedEndDate ->
+                if (!timeOffReqs.contains(selectedEndDate)) {
+                    if (staffId != null) {
+                        /* TODO */
+                    }
+                }
             }
         )
     }
@@ -588,10 +617,10 @@ fun EditScreen(
 }
 
 @SuppressLint("Range")
-private fun getAvailabilityExceptions(context: Context, staffId: Int?, timeOffReqs: MutableList<LocalDate>) {
+private fun getAvailabilityExceptions(context: Context, staffId: Int?, timeOffReqs: MutableList<LocalDate>, today: String) {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' ", null)
+    val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_DATE}>='$today'", null)
 
     while (cursor.moveToNext()) {
         val dateString = cursor.getString(cursor.getColumnIndex(DatabaseHelper.COLUMN_DATE))
@@ -932,7 +961,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
 
 // function to check if the email address is valid
 private fun isValidEmail(email: String): Boolean {
-    val emailRegex = "[a-zA-Z0-9._-]{1,64}@[a-zA-Z]{1,255}\\.+[a-zA-Z]+".toRegex()
+    val emailRegex = "[a-zA-Z0-9._-]{1,64}@[a-zA-Z]{1,255}(\\.[a-zA-Z]{2,})+".toRegex()
     return email.matches(emailRegex)
 }
 
@@ -1643,9 +1672,9 @@ private fun TimeOffTitleCard() {
 // referenced from: https://github.com/MariaLuiza-CS/DateAndTimePicker/blob/main/app/src/main/java/com/example/dateandtimepicker/MainActivity.kt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) {
+fun DatePickerCompose(onDismiss: () -> Unit, onStartDateSelect: (LocalDate) -> Unit, onEndDateSelect: ((LocalDate) -> Unit)? = null) {
     // this disables any dates outside of the current month AND the days before the current date
-    val state = rememberDatePickerState(selectableDates = PastOrPresentSelectableDates)
+    val state = rememberDateRangePickerState(selectableDates = PresentSelectableDates)
 
     val dateColors = DatePickerDefaults.colors(
         selectedDayContainerColor = MaterialTheme.colorScheme.primary,
@@ -1653,37 +1682,49 @@ fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) 
         todayContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         todayDateBorderColor = MaterialTheme.colorScheme.onTertiaryContainer
     )
-    DatePickerDialog(
-        onDismissRequest = {
-            onDismiss() },
-        confirmButton = {
-            TextButton(
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+
+            DateRangePicker(
+                state = state,
+                colors = dateColors,
+                showModeToggle = false,
+                title = {}
+            )
+            FloatingActionButton( ////////////////////////////////////////////////////////////////// CANCEL BUTTON
+                onClick = {
+                    onDismiss()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Default.Clear, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+
+            FloatingActionButton( ////////////////////////////////////////////////////////////////// CONFIRM BUTTON
                 onClick = {
                     onDismiss()
                     // if user doesn't select a date but presses OK, it will default to today's date
-                    // if user selects a date, it will add 86400000 milliseconds (the conversion is a day off for some reason)
-                    val selectedDate = (state.selectedDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
-                    if (selectedDate != null) {
-                        onDateSelect(selectedDate)
+                    // if user selects a date, it will add 86400000 milliseconds = 1 day (the conversion is a day off for some reason)
+                    val selectedStartDate = (state.selectedStartDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
+                    if (selectedStartDate != null) {
+                        onStartDateSelect(selectedStartDate)
                     }
-                    println("Date: $selectedDate")
-                }
+
+                    val selectedEndDate = (state.selectedEndDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
+                    if (selectedEndDate != null && onEndDateSelect != null) {
+                        onEndDateSelect(selectedEndDate)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
             ) {
-                Text("OK", color = MaterialTheme.colorScheme.onSurface)
-            } },
-        dismissButton = {
-            TextButton(
-                onClick = {
-                    onDismiss()
-                }
-            ) {
-                Text("CANCEL", color = MaterialTheme.colorScheme.onSurface)
-            } },
-    ) {
-        DatePicker(
-            state = state,
-            colors = dateColors
-        )
+                Icon(Icons.Default.Check, contentDescription = "Save", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+        }
     }
 }
 
