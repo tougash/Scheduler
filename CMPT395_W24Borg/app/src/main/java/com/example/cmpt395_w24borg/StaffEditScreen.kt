@@ -176,8 +176,6 @@ fun EditScreen(
                     timeOffReqs.size != initialTimeOffReqs.size)
             onDispose { }
         }
-        println("timeOffReqs: ${timeOffReqs.size}, initialTimeOffReqs: ${initialTimeOffReqs.size}")
-        println("Changes made: ${changesMade}")
     }
 
     if (staffToEdit == null) {
@@ -397,8 +395,8 @@ fun EditScreen(
                     TimeOffTitleCard()
                 }
                 item { Spacer(modifier = Modifier.height(5.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
-                timeOffReqs.forEach { timeOffReq ->
-                    item {
+                timeOffReqs.forEachIndexed { index, timeOffReq ->
+                    item(key = timeOffReq.toString()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Card(
                             colors = CardDefaults.cardColors(
@@ -425,8 +423,9 @@ fun EditScreen(
                                 //////////////////////////////////////////////////////////////////// BUTTON TO REMOVE TIME OFF
                                 Button(
                                     onClick = {
-                                        timeOffReqs.remove(timeOffReq)
-                                        timeOffReqs = timeOffReqs.toList().toMutableList()
+                                        timeOffReqs = timeOffReqs.toMutableList().apply {
+                                            removeAt(index)
+                                        }
                                               },
                                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
