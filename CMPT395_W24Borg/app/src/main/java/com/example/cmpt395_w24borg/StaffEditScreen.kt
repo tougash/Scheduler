@@ -148,13 +148,14 @@ fun EditScreen(
     var reactivateDialog by remember { mutableStateOf(false) }
     var datePickerDialog by remember { mutableStateOf(false) }
     var exitDialog by remember { mutableStateOf(false) }
-    val timeOffReqs = remember { mutableStateListOf<LocalDate>() }
+    // load data from database into initialTimeOffReqs
+    val initialTimeOffReqs = getAvailabilityExceptions(context, staffId, today)
+    var timeOffReqs by remember { mutableStateOf(initialTimeOffReqs.toMutableList()) }
+
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability) {
-            // load data from database into timeOffReqs
-            getAvailabilityExceptions(context, staffId, timeOffReqs, today)
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.size, initialTimeOffReqs.size) {
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -171,7 +172,8 @@ fun EditScreen(
                         Training.OPENING -> false
                         Training.CLOSING -> true
                         else-> false} ||
-                    availability != initialAvailability )
+                    availability != initialAvailability ||
+                    timeOffReqs.size != initialTimeOffReqs.size)
             onDispose { }
         }
     }
@@ -229,7 +231,7 @@ fun EditScreen(
                                     if(!isFirstNameError && !isPrefNameError && !isLastNameError &&
                                         !isEmailError && !isPhoneError){
                                         saveStaffMemberEdits(context, staffId, firstName, prefName, lastName, email, phone,
-                                            availability, openTraining, closeTraining, staffToEdit)
+                                            availability, openTraining, closeTraining, staffToEdit, timeOffReqs, initialTimeOffReqs)
                                         changesMade = false
                                         Toast.makeText(context, "$prefName has been updated.", Toast.LENGTH_LONG).show()
                                     } else {
@@ -393,8 +395,8 @@ fun EditScreen(
                     TimeOffTitleCard()
                 }
                 item { Spacer(modifier = Modifier.height(5.dp)) } ///////////////////////////////////// DISPLAYS THE TIME OFF REQUESTS
-                timeOffReqs.forEach { timeOffReq ->
-                    item {
+                timeOffReqs.forEachIndexed { index, timeOffReq ->
+                    item(key = timeOffReq.toString()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Card(
                             colors = CardDefaults.cardColors(
@@ -421,8 +423,9 @@ fun EditScreen(
                                 //////////////////////////////////////////////////////////////////// BUTTON TO REMOVE TIME OFF
                                 Button(
                                     onClick = {
-                                        dBHelper.removeAvailabilityException(dBHelper.writableDatabase, staffId, timeOffReq.toString())
-                                        timeOffReqs.remove(timeOffReq)
+                                        timeOffReqs = timeOffReqs.toMutableList().apply {
+                                            removeAt(index)
+                                        }
                                               },
                                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondaryContainer)
                                 ) {
@@ -520,8 +523,8 @@ fun EditScreen(
             onStartDateSelect = { selectedStartDate ->
                 if (!timeOffReqs.contains(selectedStartDate)) {
                     if (staffId != null) {
-                        dBHelper.insertAvailabilityException(dBHelper.writableDatabase, staffId, selectedStartDate.toString())
                         timeOffReqs.add(selectedStartDate)
+                        timeOffReqs = timeOffReqs.toList().toMutableList()
                     }
                 } else {
                     Toast.makeText(context, "You have already added that date.", Toast.LENGTH_LONG).show()
@@ -531,7 +534,18 @@ fun EditScreen(
             onEndDateSelect = { selectedEndDate ->
                 if (!timeOffReqs.contains(selectedEndDate)) {
                     if (staffId != null) {
-                        /* TODO */
+                        val selectedStartDate = timeOffReqs.lastOrNull()
+                        if (selectedStartDate != null) {
+                            // for each date from selectedStartDate + 1 to selectedEndDate, add the date
+                            val dates = mutableListOf<LocalDate>()
+                            var currentDate = selectedStartDate.plusDays(1)
+                            while (currentDate <= selectedEndDate) {
+                                dates.add(currentDate)
+                                currentDate = currentDate.plusDays(1)
+                            }
+                            timeOffReqs.addAll(dates)
+                            timeOffReqs = timeOffReqs.toList().toMutableList()
+                        }
                     }
                 }
             }
@@ -617,7 +631,9 @@ fun EditScreen(
 }
 
 @SuppressLint("Range")
-private fun getAvailabilityExceptions(context: Context, staffId: Int?, timeOffReqs: MutableList<LocalDate>, today: String) {
+private fun getAvailabilityExceptions(context: Context, staffId: Int?, today: String): List<LocalDate> {
+    var availabilityExceptions = mutableListOf<LocalDate>()
+
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
     val cursor: Cursor = db.rawQuery("SELECT ${DatabaseHelper.COLUMN_DATE} FROM ${DatabaseHelper.TABLE_AVAILABILITY_EXCEPTION} WHERE ${DatabaseHelper.COLUMN_STAFF_ID}='$staffId' AND ${DatabaseHelper.COLUMN_DATE}>='$today'", null)
@@ -625,14 +641,15 @@ private fun getAvailabilityExceptions(context: Context, staffId: Int?, timeOffRe
     while (cursor.moveToNext()) {
         val dateString = cursor.getString(cursor.getColumnIndex(DatabaseHelper.COLUMN_DATE))
         val date = LocalDate.parse(dateString)
-        if (!timeOffReqs.contains(date)) {
-            timeOffReqs.add(date)
+        if (!availabilityExceptions.contains(date)) {
+            availabilityExceptions.add(date)
         }
     }
     cursor.close()
     db.close()
-}
 
+    return availabilityExceptions
+}
 
 // this function will add the new staff member to the database
 private fun AddStaffMember(
@@ -705,7 +722,9 @@ private fun saveStaffMemberEdits (
     availability: List<Boolean>,
     canOpen: Boolean,
     canClose: Boolean,
-    staffToEdit: StaffMember
+    staffToEdit: StaffMember,
+    timeOffReqs: List<LocalDate>,
+    initialTimeOffReqs: List<LocalDate>
 ) {
     val dbHelper = DatabaseHelper(context)
     val dbWrite = dbHelper.writableDatabase
@@ -735,6 +754,29 @@ private fun saveStaffMemberEdits (
 
     // Update availability table
     dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[10])}', M_OPEN = '${boolToYesNo(availability[0])}', M_CLOSE = '${boolToYesNo(availability[5])}', T_OPEN = '${boolToYesNo(availability[1])}', T_CLOSE = '${boolToYesNo(availability[6])}', W_OPEN = '${boolToYesNo(availability[2])}', W_CLOSE = '${boolToYesNo(availability[7])}', TH_OPEN = '${boolToYesNo(availability[3])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[4])}', F_CLOSE = '${boolToYesNo(availability[9])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
+
+    // see if time off needs to be added or removed
+    if (timeOffReqs.size > initialTimeOffReqs.size) {
+        // add each timeOff to db (db will check if it has already been added before adding it)
+        timeOffReqs.forEach { timeOffReq ->
+            dbHelper.insertAvailabilityException(
+                dbHelper.writableDatabase,
+                staffId,
+                timeOffReq.toString()
+            )
+        }
+    } else if (timeOffReqs.size < initialTimeOffReqs.size) {
+        // remove any timeOffReqs that need to be removed (if date is in initial list but not in current list then remove it)
+        initialTimeOffReqs.forEach { initialTimeOffReq ->
+            if (!timeOffReqs.contains(initialTimeOffReq)) {
+                dbHelper.removeAvailabilityException(
+                    dbHelper.writableDatabase,
+                    staffId,
+                    initialTimeOffReq.toString()
+                )
+            }
+        }
+    }
 
     dbWrite.close()
 }

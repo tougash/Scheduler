@@ -7,26 +7,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -35,11 +29,9 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -52,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -73,12 +64,17 @@ fun WeekdayAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
-    var openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
-    var closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
+    var openingShift by remember { mutableStateOf(intArrayOf(0, 0)) }
+    var closingShift by remember { mutableStateOf(intArrayOf(0, 0)) }
+    if (openingShift.all { it == 0 } && closingShift.all { it == 0 }) {
+        openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
+        closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
+    }
     var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
     var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
-    var duplicates by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(false) }
+    var duplicatesDialog by remember { mutableStateOf(false) }
+    var saveIfDuplicates by remember { mutableStateOf(false) }
+    var trainingDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -86,9 +82,7 @@ fun WeekdayAssignScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            if(openingShift[0] in closingShift && openingShift[0] != 0){ duplicates = true}
-                            else if(openingShift[1] in closingShift && closingShift[0] != 0){ duplicates = true}
-                            else{navController.navigateUp()}
+                            navController.navigateUp()
                         }
                     ) {
                         Icon(
@@ -113,10 +107,21 @@ fun WeekdayAssignScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
-                            navController.navigateUp()
-                            saved = true
-                            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                            val trainingSatisfied = assessTrainingStatus(dbHelper, openingShift, closingShift, previousOpeningIds, previousClosingIds)
+                            if (trainingSatisfied) {
+                                val duplicates = (openingShift[0] in closingShift && openingShift[0] != 0) || (openingShift[1] in closingShift && closingShift[0] != 0)
+                                if (duplicates) {
+                                    duplicatesDialog = true
+                                }
+                                else {
+                                    // Save shift right away if there are no duplicates
+                                    saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+                                    Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                // Show training dialog and block from saving
+                                trainingDialog = true
+                            }
                         },
                         modifier = Modifier
                             .padding(end = 25.dp)
@@ -164,16 +169,15 @@ fun WeekdayAssignScreen(
             }
         }
 
-        if (duplicates && saved) {
-            print("Hello")
+        if (duplicatesDialog) {
             AlertDialog(
-                onDismissRequest = { duplicates = false },
+                onDismissRequest = { duplicatesDialog = false },
                 title = {
-                    Text("Double Shit")
+                    Text("Double Shift")
                 },
                 text = {
                     Text(
-                        "An employee is assigned to both shifts on this day. Are you Sure you wish to proceed?",
+                        "Warning: A staff member is assigned to both shifts on this day. Would you still like to save?",
                         fontSize = 16.sp
                     )
                 },
@@ -182,9 +186,12 @@ fun WeekdayAssignScreen(
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent
                         ),
-                        onClick = { navController.navigateUp() }
+                        onClick = {
+                            saveIfDuplicates = true
+                            duplicatesDialog = false
+                        }
                     ) {
-                        Text("EXIT", color = MaterialTheme.colorScheme.tertiary)
+                        Text("SAVE", color = MaterialTheme.colorScheme.tertiary)
                     }
                 },
                 dismissButton = {
@@ -192,16 +199,103 @@ fun WeekdayAssignScreen(
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent
                         ),
-                        onClick = { duplicates = false }
+                        onClick = {
+                            saveIfDuplicates = false
+                            duplicatesDialog = false
+                        }
                     ) {
-                        Text("STAY", color = MaterialTheme.colorScheme.tertiary)
+                        Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
             )
         }
+        // Saves if user agrees to proceed with duplicates
+        if (saveIfDuplicates) {
+            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+            saveIfDuplicates = false
+        }
 
 
     }
+
+    if(trainingDialog) {
+        AlertDialog(
+            onDismissRequest = { trainingDialog = false },
+            title = {
+                Text("Insufficient Training")
+            },
+            text = {
+                Text("The current shift assignments do not meet the minimum training requirements. " +
+                        "Please review and select at least one qualified staff per shift type.",
+                    fontSize = 16.sp)
+            },
+            confirmButton = { },
+            dismissButton = {
+                androidx.compose.material3.Button(
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                    onClick = {
+                        trainingDialog = false
+                    }
+                ) {
+                    Text("OK", color = MaterialTheme.colorScheme.tertiary)
+                }
+            }
+        )
+    }
+}
+
+private fun assessTrainingStatus(dbHelper: DatabaseHelper, openingShift: IntArray, closingShift: IntArray, previousOpeningShiftIDs: MutableList<Int>, previousClosingShiftIDs: MutableList<Int>): Boolean {
+    val openingShiftTraining = mutableListOf<Training?>()
+    val closingShiftTraining = mutableListOf<Training?>()
+    var openingSatisfied: Boolean = false
+    var closingSatisfied: Boolean = false
+
+    // Nothing to save if all slots are empty (not from shift removals)
+    if (openingShift.all { it == 0 } &&
+        closingShift.all { it == 0 } &&
+        previousOpeningShiftIDs.all { it == 0 } &&
+        previousClosingShiftIDs.all { it == 0 }
+        ) return false
+
+    // OPENING SHIFT CHECKS
+    // No staff have been selected in this section
+    if (openingShift.all { it == 0 }) {
+        openingSatisfied = true
+    }
+    // At least one staff has been selected
+    else {
+        // Get trainings for opening shift
+        for (staffId in openingShift) {
+            if (staffId != 0) { // Ensure id is not zero
+                openingShiftTraining.add(getTrainingFromID(dbHelper, staffId))
+            }
+        }
+        if (openingShiftTraining.contains(Training.OPENING) || openingShiftTraining.contains(Training.BOTH)) {
+            openingSatisfied = true
+        }
+    }
+
+    // CLOSING SHIFT CHECKS
+    // No staff have been selected in this section
+    if (closingShift.all { it == 0 }) {
+        closingSatisfied = true
+    }
+    // At least one staff has been selected
+    else {
+        // Get trainings for closing shift
+        for (staffId in closingShift) {
+            if (staffId != 0) { // Ensure id is not zero
+                closingShiftTraining.add(getTrainingFromID(dbHelper, staffId))
+            }
+        }
+        if (closingShiftTraining.contains(Training.CLOSING) || closingShiftTraining.contains(Training.BOTH)) {
+            closingSatisfied = true
+        }
+    }
+    println(openingShiftTraining)
+    println(closingShiftTraining)
+    return openingSatisfied && closingSatisfied
 }
 
 private fun saveAssignedShift(
@@ -300,7 +394,7 @@ private fun OpenTitleCard() {
 
 @Composable
 // this holds the dropdown to assign the first staff member
-private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day:String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day:String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers: IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -459,6 +553,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
 
         }
     }
+    dbHelper.close()
 }
 
 @Composable
@@ -708,4 +803,26 @@ private fun AlertDialogForShifts (
         }
     )
 
+}
+
+private fun getTrainingFromID (dbHelper: DatabaseHelper, staffId: Int): Training {
+    val db = dbHelper.readableDatabase
+    val cursorForTraining: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'", null)
+    var trainedFor: Training = Training.NONE
+
+    if (cursorForTraining.moveToFirst()) {
+
+        val trainingColIndex = cursorForTraining.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
+        val trainingString = cursorForTraining.getString(trainingColIndex).lowercase()
+
+        trainedFor = when (trainingString) {
+            "opening" -> Training.OPENING
+            "closing" -> Training.CLOSING
+            "both" -> Training.BOTH
+            else -> Training.NONE
+        }
+    }
+
+    cursorForTraining.close()
+    return trainedFor
 }
