@@ -155,7 +155,7 @@ fun EditScreen(
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.size, initialTimeOffReqs.size) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.toSet()) {
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -173,7 +173,7 @@ fun EditScreen(
                         Training.CLOSING -> true
                         else-> false} ||
                     availability != initialAvailability ||
-                    timeOffReqs.size != initialTimeOffReqs.size)
+                    timeOffReqs.toSet() != initialTimeOffReqs.toSet())
             onDispose { }
         }
     }
@@ -755,26 +755,23 @@ private fun saveStaffMemberEdits (
     // Update availability table
     dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[10])}', M_OPEN = '${boolToYesNo(availability[0])}', M_CLOSE = '${boolToYesNo(availability[5])}', T_OPEN = '${boolToYesNo(availability[1])}', T_CLOSE = '${boolToYesNo(availability[6])}', W_OPEN = '${boolToYesNo(availability[2])}', W_CLOSE = '${boolToYesNo(availability[7])}', TH_OPEN = '${boolToYesNo(availability[3])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[4])}', F_CLOSE = '${boolToYesNo(availability[9])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
 
-    // see if time off needs to be added or removed
-    if (timeOffReqs.size > initialTimeOffReqs.size) {
-        // add each timeOff to db (db will check if it has already been added before adding it)
-        timeOffReqs.forEach { timeOffReq ->
-            dbHelper.insertAvailabilityException(
+    // add each timeOff to db (db will check if it has already been added before adding it)
+    timeOffReqs.forEach { timeOffReq ->
+        dbHelper.insertAvailabilityException(
+            dbHelper.writableDatabase,
+            staffId,
+            timeOffReq.toString()
+        )
+    }
+
+    // remove any timeOffReqs that need to be removed (if date is in initial list but not in current list then remove it)
+    initialTimeOffReqs.forEach { initialTimeOffReq ->
+        if (!timeOffReqs.contains(initialTimeOffReq)) {
+            dbHelper.removeAvailabilityException(
                 dbHelper.writableDatabase,
                 staffId,
-                timeOffReq.toString()
+                initialTimeOffReq.toString()
             )
-        }
-    } else if (timeOffReqs.size < initialTimeOffReqs.size) {
-        // remove any timeOffReqs that need to be removed (if date is in initial list but not in current list then remove it)
-        initialTimeOffReqs.forEach { initialTimeOffReq ->
-            if (!timeOffReqs.contains(initialTimeOffReq)) {
-                dbHelper.removeAvailabilityException(
-                    dbHelper.writableDatabase,
-                    staffId,
-                    initialTimeOffReq.toString()
-                )
-            }
         }
     }
 
