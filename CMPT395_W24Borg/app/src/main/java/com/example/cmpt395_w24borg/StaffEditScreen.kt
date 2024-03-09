@@ -155,7 +155,7 @@ fun EditScreen(
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.size, initialTimeOffReqs.size) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.toSet()) {
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -173,7 +173,7 @@ fun EditScreen(
                         Training.CLOSING -> true
                         else-> false} ||
                     availability != initialAvailability ||
-                    timeOffReqs.size != initialTimeOffReqs.size)
+                    timeOffReqs.toSet() != initialTimeOffReqs.toSet())
             onDispose { }
         }
     }
