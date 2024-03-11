@@ -155,7 +155,7 @@ fun EditScreen(
 
     if (staffToEdit != null) {
         // Observe changes in state/input fields and update changesMade accordingly
-        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.size, initialTimeOffReqs.size) {
+        DisposableEffect(firstName, prefName, lastName, phone, email, openTraining, closeTraining, availability, timeOffReqs.toSet()) {
 
             changesMade = (firstName != staffToEdit.fName ||
                     prefName != staffToEdit.pName ||
@@ -173,7 +173,7 @@ fun EditScreen(
                         Training.CLOSING -> true
                         else-> false} ||
                     availability != initialAvailability ||
-                    timeOffReqs.size != initialTimeOffReqs.size)
+                    timeOffReqs.toSet() != initialTimeOffReqs.toSet())
             onDispose { }
         }
     }
@@ -674,10 +674,10 @@ private fun AddStaffMember(
     }
 
     try {
-        val staffMemberDetails = ContentValues().apply {
-            put(DatabaseHelper.COLUMN_FIRST_NAME, firstName)
-            put(DatabaseHelper.COLUMN_PREFERRED_NAME, prefName)
-            put(DatabaseHelper.COLUMN_LAST_NAME, lastName)
+/*        val staffMemberDetails = ContentValues().apply {
+            put(DatabaseHelper.COLUMN_FIRST_NAME, sanitizedFirstName)
+            put(DatabaseHelper.COLUMN_PREFERRED_NAME, sanitizedPrefName)
+            put(DatabaseHelper.COLUMN_LAST_NAME, sanitizedLastName)
             put(DatabaseHelper.COLUMN_EMAIL, email)
             put(DatabaseHelper.COLUMN_PHONE, phone)
             put(DatabaseHelper.COLUMN_TRAINING, trainStatus)
@@ -685,9 +685,47 @@ private fun AddStaffMember(
         }
 
         // the variable is newStaffId because inserting will auto-generate a new staff ID
-        val newStaffId = dbWrite.insert(DatabaseHelper.TABLE_STAFF, null, staffMemberDetails)
+        val newStaffId = dbWrite.insert(DatabaseHelper.TABLE_STAFF, null, staffMemberDetails)*/
 
-        val staffAvailability = ContentValues().apply {
+        val sqlInsert = "INSERT INTO ${DatabaseHelper.TABLE_STAFF} " +
+                "(${DatabaseHelper.COLUMN_FIRST_NAME}, ${DatabaseHelper.COLUMN_PREFERRED_NAME}, ${DatabaseHelper.COLUMN_LAST_NAME}, " +
+                "${DatabaseHelper.COLUMN_EMAIL}, ${DatabaseHelper.COLUMN_PHONE}, ${DatabaseHelper.COLUMN_TRAINING}, ${DatabaseHelper.COLUMN_STATUS}) " +
+                "VALUES (?, ?, ?, ?, ?, ?, 'active')"
+        val statementInsert = dbWrite.compileStatement(sqlInsert)
+        statementInsert.bindString(1, firstName)
+        statementInsert.bindString(2, prefName)
+        statementInsert.bindString(3, lastName)
+        statementInsert.bindString(4, email)
+        statementInsert.bindString(5, phone)
+        statementInsert.bindString(6, trainStatus)
+
+        val newStaffId = statementInsert.executeInsert()
+
+        val sqlAvailability = "INSERT INTO ${DatabaseHelper.TABLE_AVAILABILITY_DAYS} " +
+                "(${DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID}, ${DatabaseHelper.COLUMN_SUN}, ${DatabaseHelper.COLUMN_M_OPEN}, " +
+                "${DatabaseHelper.COLUMN_M_CLOSE}, ${DatabaseHelper.COLUMN_T_OPEN}, ${DatabaseHelper.COLUMN_T_CLOSE}, " +
+                "${DatabaseHelper.COLUMN_W_OPEN}, ${DatabaseHelper.COLUMN_W_CLOSE}, ${DatabaseHelper.COLUMN_TH_OPEN}, " +
+                "${DatabaseHelper.COLUMN_TH_CLOSE}, ${DatabaseHelper.COLUMN_F_OPEN}, ${DatabaseHelper.COLUMN_F_CLOSE}, " +
+                "${DatabaseHelper.COLUMN_SAT}) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        val statementAvailability = dbWrite.compileStatement(sqlAvailability)
+        statementAvailability.bindLong(1, newStaffId)
+        statementAvailability.bindString(2, if (availability[10]) "yes" else "no")
+        statementAvailability.bindString(3, if (availability[0]) "yes" else "no")
+        statementAvailability.bindString(4, if (availability[5]) "yes" else "no")
+        statementAvailability.bindString(5, if (availability[1]) "yes" else "no")
+        statementAvailability.bindString(6, if (availability[6]) "yes" else "no")
+        statementAvailability.bindString(7, if (availability[2]) "yes" else "no")
+        statementAvailability.bindString(8, if (availability[7]) "yes" else "no")
+        statementAvailability.bindString(9, if (availability[3]) "yes" else "no")
+        statementAvailability.bindString(10, if (availability[8]) "yes" else "no")
+        statementAvailability.bindString(11, if (availability[4]) "yes" else "no")
+        statementAvailability.bindString(12, if (availability[9]) "yes" else "no")
+        statementAvailability.bindString(13, if (availability[11]) "yes" else "no")
+
+        statementAvailability.executeInsert()
+
+/*        val staffAvailability = ContentValues().apply {
             put(DatabaseHelper.COLUMN_AVAILABILITY_STAFF_ID, newStaffId)
             put(DatabaseHelper.COLUMN_SUN, if (availability[10]) "yes" else "no")
             put(DatabaseHelper.COLUMN_M_OPEN, if (availability[0]) "yes" else "no")
@@ -702,7 +740,7 @@ private fun AddStaffMember(
             put(DatabaseHelper.COLUMN_F_CLOSE, if (availability[9]) "yes" else "no")
             put(DatabaseHelper.COLUMN_SAT, if (availability[11]) "yes" else "no")
         }
-        dbWrite.insert(DatabaseHelper.TABLE_AVAILABILITY_DAYS, null, staffAvailability)
+        dbWrite.insert(DatabaseHelper.TABLE_AVAILABILITY_DAYS, null, staffAvailability)*/
     } catch (e: Exception) {
         Log.e("AddStaffMember", "Error inserting staff member: ${e.message}")
     } finally {
@@ -750,31 +788,38 @@ private fun saveStaffMemberEdits (
 
     //full exec statements
     // Update staff table from fields
-    dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
+    //dbWrite.execSQL("UPDATE STAFF SET FIRST_NAME = '$firstName', LAST_NAME = '$lastName', PREFERRED_NAME = '$prefName', TRAINING = '$training', EMAIL = '$email', PHONE = '$phone' WHERE ID = '$staffId'")
+    val updateStaffSql = "UPDATE STAFF SET FIRST_NAME = ?, LAST_NAME = ?, PREFERRED_NAME = ?, TRAINING = ?, EMAIL = ?, PHONE = ? WHERE ID = ?"
+    val updateStaffStatement = dbWrite.compileStatement(updateStaffSql)
+    updateStaffStatement.bindString(1, firstName)
+    updateStaffStatement.bindString(2, lastName)
+    updateStaffStatement.bindString(3, prefName)
+    updateStaffStatement.bindString(4, training)
+    updateStaffStatement.bindString(5, email)
+    updateStaffStatement.bindString(6, phone)
+    updateStaffStatement.bindLong(7, staffId.toLong())
+    updateStaffStatement.executeUpdateDelete()
 
     // Update availability table
     dbWrite.execSQL("UPDATE AVAILABILITY_DAYS SET SUN = '${boolToYesNo(availability[10])}', M_OPEN = '${boolToYesNo(availability[0])}', M_CLOSE = '${boolToYesNo(availability[5])}', T_OPEN = '${boolToYesNo(availability[1])}', T_CLOSE = '${boolToYesNo(availability[6])}', W_OPEN = '${boolToYesNo(availability[2])}', W_CLOSE = '${boolToYesNo(availability[7])}', TH_OPEN = '${boolToYesNo(availability[3])}', TH_CLOSE = '${boolToYesNo(availability[8])}', F_OPEN = '${boolToYesNo(availability[4])}', F_CLOSE = '${boolToYesNo(availability[9])}', SAT = '${boolToYesNo(availability[11])}'  WHERE STAFF_ID = '$staffId'")
 
-    // see if time off needs to be added or removed
-    if (timeOffReqs.size > initialTimeOffReqs.size) {
-        // add each timeOff to db (db will check if it has already been added before adding it)
-        timeOffReqs.forEach { timeOffReq ->
-            dbHelper.insertAvailabilityException(
+    // add each timeOff to db (db will check if it has already been added before adding it)
+    timeOffReqs.forEach { timeOffReq ->
+        dbHelper.insertAvailabilityException(
+            dbHelper.writableDatabase,
+            staffId,
+            timeOffReq.toString()
+        )
+    }
+
+    // remove any timeOffReqs that need to be removed (if date is in initial list but not in current list then remove it)
+    initialTimeOffReqs.forEach { initialTimeOffReq ->
+        if (!timeOffReqs.contains(initialTimeOffReq)) {
+            dbHelper.removeAvailabilityException(
                 dbHelper.writableDatabase,
                 staffId,
-                timeOffReq.toString()
+                initialTimeOffReq.toString()
             )
-        }
-    } else if (timeOffReqs.size < initialTimeOffReqs.size) {
-        // remove any timeOffReqs that need to be removed (if date is in initial list but not in current list then remove it)
-        initialTimeOffReqs.forEach { initialTimeOffReq ->
-            if (!timeOffReqs.contains(initialTimeOffReq)) {
-                dbHelper.removeAvailabilityException(
-                    dbHelper.writableDatabase,
-                    staffId,
-                    initialTimeOffReq.toString()
-                )
-            }
         }
     }
 
