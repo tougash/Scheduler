@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -169,17 +170,28 @@ fun StaffListScreen(
     }
 }
 
-private fun ResizeText(text: String): Int
+private fun ResizeCard(text: String): Int
 {
-    var fontSize = 21
+    var cardHeight = 75
 
-    if (text.length > 30) {
-        fontSize = 16
-    } else {
-        fontSize = fontSize
+    if (text.length > 30 && text.length < 50) {
+        cardHeight = 100
+    } else if (text.length > 50 && text.length < 70) {
+        cardHeight = 110
+    } else if (text.length > 70 && text.length < 90) {
+        cardHeight = 150
+    } else if (text.length > 90 && text.length < 110) {
+        cardHeight = 170
+    } else if (text.length > 110 && text.length < 150) {
+        cardHeight = 200
+    } else if (text.length > 150 && text.length <= 200) {
+        cardHeight = 230
+    }
+    else {
+        cardHeight = cardHeight
     }
 
-    return fontSize
+    return cardHeight
 }
 
 @Composable
@@ -201,7 +213,7 @@ private fun StaffCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(75.dp)
+            .height(ResizeCard("${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}").dp)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         shape = RectangleShape
     ) {
@@ -209,10 +221,11 @@ private fun StaffCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+                //.wrapContentWidth()
         ) {
             Text(
                 text = "${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}",
-                fontSize = ResizeText("${staffMemberToShow.fName} \"${staffMemberToShow.pName}\" ${staffMemberToShow.lName}").sp,
+                fontSize = 21.sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
