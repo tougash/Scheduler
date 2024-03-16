@@ -297,7 +297,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
 
     // Filter based on availability
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
-            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) && !shiftIDs.contains(it.id) }
 
     // Check if current scheduled employees is zero and staff members have already been scheduled
     if (shiftIDs[0] > 0) {
@@ -371,7 +371,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
 
     // Filter based on availability
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
-            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) && !shiftIDs.contains(it.id) }
 
     // Check if staff members have already been scheduled
     if (shiftIDs[1] > 0) {

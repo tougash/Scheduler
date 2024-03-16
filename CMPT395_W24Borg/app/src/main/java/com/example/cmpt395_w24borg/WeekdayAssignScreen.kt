@@ -404,7 +404,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active" && !shiftMembers.contains(it.id)
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -485,7 +485,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_OPEN
         else -> ShiftTimes.M_OPEN
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift)  && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift)  && it.status == "active" && !shiftMembers.contains(it.id)
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -589,7 +589,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter { (it.availability).contains(shift) && it.status == "active" && !shiftMembers.contains(it.id)
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
@@ -671,7 +671,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
         "FRIDAY" -> ShiftTimes.F_CLOSE
         else -> ShiftTimes.M_CLOSE
     }
-    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.status == "active"
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift) && it.status == "active" && !shiftMembers.contains(it.id)
             && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
 
     // DropdownMenu
