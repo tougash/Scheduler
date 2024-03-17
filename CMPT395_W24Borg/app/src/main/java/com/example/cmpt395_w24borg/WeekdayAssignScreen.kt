@@ -20,9 +20,14 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -75,6 +80,7 @@ fun WeekdayAssignScreen(
     var duplicatesDialog by remember { mutableStateOf(false) }
     var saveIfDuplicates by remember { mutableStateOf(false) }
     var trainingDialog by remember { mutableStateOf(false) }
+    var infoDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -147,7 +153,14 @@ fun WeekdayAssignScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
-                AssignInstructionCard()
+                IconButton(onClick = { infoDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = "Add Staff",
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
             }
             item {
                 OpenTitleCard()
@@ -242,6 +255,10 @@ fun WeekdayAssignScreen(
                 }
             }
         )
+    }
+    
+    if (infoDialog) {
+        InstructionDialog(onDismissRequest = { infoDialog = false }, onConfirmation = { infoDialog = false})
     }
 }
 
@@ -351,24 +368,31 @@ private fun FormatDateForDisplay(calendarDate: String): String? {
 }
 
 @Composable
-// this card holds the instruction telling the user to assign staff
-private fun AssignInstructionCard() {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        modifier = Modifier
-            .padding(bottom = 1.dp)
-            .fillMaxWidth(),
-        shape = RectangleShape
-    ) {
-        Text(
-            modifier = Modifier.padding(10.dp),
-            text = "Please assign staff to shifts by selecting from the dropdown menus. The staff member's training is indicated in the brackets after their name.",
-            fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+private fun InstructionDialog(
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit) {
+
+    AlertDialog(
+        icon = {
+            Icon(Icons.Outlined.Info, contentDescription = "Example Icon") },
+        text = {
+            Text("Please assign staff to shifts by selecting from the dropdown menus." +
+                    "\n\nThe staff member's training is indicated in the brackets after their name.",
+                fontSize = 18.sp)
+            },
+        onDismissRequest = {
+            onDismissRequest()
+            },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("OK", color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+        }
+    )
 }
 
 @Composable
