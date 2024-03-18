@@ -918,7 +918,7 @@ private fun FirstNameField(
             onValidationError(isError)
         },
         modifier = Modifier.width(280.dp),
-        singleLine = true,
+        singleLine = false,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
             focusedTextColor = Color.Black,
@@ -975,7 +975,7 @@ private fun PreferredNameField(context: Context, onValueChange: (String) -> Unit
             onValidationError(isError)
         },
         modifier = Modifier.width(280.dp),
-        singleLine = true,
+        singleLine = false,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, keyboardType = KeyboardType.Ascii),
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
@@ -1019,7 +1019,7 @@ private fun LastNameField(onValueChange: (String) -> Unit, onValidationError: (B
             onValidationError(isError)
         },
         modifier = Modifier.width(280.dp),
-        singleLine = true,
+        singleLine = false,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words),
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
@@ -1066,7 +1066,7 @@ private fun EmailField(onValueChange: (String) -> Unit, onValidationError: (Bool
             onValidationError(isError)
         },
         modifier = Modifier.width(280.dp),
-        singleLine = true,
+        singleLine = false,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
@@ -1107,7 +1107,7 @@ private fun PhoneField(onValueChange: (String) -> Unit, onValidationError: (Bool
             onValidationError(isError)
         },
         modifier = Modifier.width(280.dp),
-        singleLine = true,
+        singleLine = false,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.tertiary,
