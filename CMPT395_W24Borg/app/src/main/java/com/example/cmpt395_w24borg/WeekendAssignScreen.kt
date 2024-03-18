@@ -313,7 +313,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     // Filter based on availability
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
@@ -357,6 +357,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
                     expanded = false
                     previousShiftIDs[0] = shiftIDs[0]
                     if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
                         if (shiftIDs[0] != 0) {
                             previousShiftIDs[0] = shiftIDs[0]
                             shiftNotChanged = false
@@ -377,6 +378,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftIDs[0] != 0) {
                                     previousShiftIDs[0] = shiftIDs[0]
                                     shiftNotChanged = false
@@ -399,7 +401,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     // Filter based on availability
     val filteredStaff: List<StaffMember> = staffList.filter { it.id !in shiftIDs && (it.availability).contains(shift) && it.status == "active"
@@ -442,6 +444,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
                     selected = null
                     expanded = false
                     if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
                         if (shiftIDs[1] != 0) {
                             previousShiftIDs[1] = shiftIDs[1]
                             shiftNotChanged = false
@@ -462,6 +465,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftIDs[1] != 0) {
                                     previousShiftIDs[1] = shiftIDs[1]
                                     shiftNotChanged = false

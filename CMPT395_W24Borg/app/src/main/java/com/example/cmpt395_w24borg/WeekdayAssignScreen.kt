@@ -446,7 +446,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     if(shiftMembers[0] > 0)
     {
@@ -487,6 +487,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
                     selected = null
                     expanded = false
                     if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
                         if (shiftMembers[0] != 0) {
                             previousOpeningShiftIDs[0] = shiftMembers[0]
                             shiftNotChanged = false
@@ -506,6 +507,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftMembers[0] != 0) {
                                     previousOpeningShiftIDs[0] = shiftMembers[0]
                                     shiftNotChanged = false
@@ -539,7 +541,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     if(shiftMembers[1] > 0)
     {
@@ -580,6 +582,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
                     selected = null
                     expanded = false
                     if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
                         if (shiftMembers[1] != 0) {
                             previousOpeningShiftIDs[1] = shiftMembers[1]
                             shiftNotChanged = false
@@ -599,6 +602,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftMembers[1] != 0) {
                                     previousOpeningShiftIDs[1] = shiftMembers[1]
                                     shiftNotChanged = false
@@ -655,7 +659,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     if(shiftMembers[0] > 0)
     {
@@ -696,6 +700,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
                     selected = null
                     expanded = false
                     if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
                         if (shiftMembers[0] != 0) {
                             previousClosingShiftIDs[0] = shiftMembers[0]
                             shiftNotChanged = false
@@ -715,6 +720,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftMembers[0] != 0) {
                                     previousClosingShiftIDs[0] = shiftMembers[0] // so that only previously saved shift assignment is stored in previousClosingShiftIDs
                                     shiftNotChanged = false
@@ -748,7 +754,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
     var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
     var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
     var selected by remember { mutableStateOf<StaffMember?>(null) }
-    var shiftNotChanged by remember { mutableStateOf(true) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
     if(shiftMembers[1] > 0)
     {
@@ -788,6 +794,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
                 selected = null
                 expanded = false
                 if (shiftNotChanged) {
+                    // only save previously saved shift id, not all changes to shift id
                     if (shiftMembers[1] != 0) {
                         previousClosingShiftIDs[1] = shiftMembers[1]
                         shiftNotChanged = false
@@ -808,6 +815,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
                         } else {
                             // update shift
                             if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
                                 if (shiftMembers[1] != 0) {
                                     previousClosingShiftIDs[1] = shiftMembers[1] // so that only previously saved shift assignment is stored in previousClosingShiftIDs
                                     shiftNotChanged = false
