@@ -351,7 +351,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift>") },
+                text = { Text(text = "<Remove shift assignment>") },
                 onClick = {
                     selected = null
                     expanded = false
@@ -437,7 +437,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift>") },
+                text = { Text(text = "<Remove shift assignment>") },
                 onClick = {
                     selected = null
                     expanded = false
