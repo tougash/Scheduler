@@ -2,6 +2,7 @@ package com.example.cmpt395_w24borg
 
 import android.content.Context
 import android.database.Cursor
+import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
@@ -12,10 +13,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -31,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,10 +44,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -51,11 +61,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.ShiftTimes
 import com.example.cmpt395_w24borg.objects.StaffMember
 import com.example.cmpt395_w24borg.objects.Training
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +97,9 @@ fun WeekdayAssignScreen(
     var saveIfDuplicates by remember { mutableStateOf(false) }
     var trainingDialog by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf(false) }
+
+    var busyDayCheckState by remember { mutableStateOf(false) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
+    val db = dbHelper.readableDatabase
 
     Scaffold(
         topBar = {
@@ -112,8 +131,13 @@ fun WeekdayAssignScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
+                        onClick = { //////////////////////////////////////////////////////////////// SAVE BUTTON
                             val trainingSatisfied = assessTrainingStatus(dbHelper, openingShift, closingShift, previousOpeningIds, previousClosingIds)
+
+                            /*if (busyDayCheckState) { ///////////////////////////////////////////// THIS IS WHERE THE APP CRASHES WHEN HITTING THE SAVE BUTTON
+                                dbHelper.insertBusyDay(db, calendarDate)
+                            }*/
+
                             if (trainingSatisfied) {
                                 val duplicates = (openingShift[0] in closingShift && openingShift[0] != 0) || (openingShift[1] in closingShift && openingShift[1] != 0)
                                 if (duplicates) {
@@ -123,6 +147,9 @@ fun WeekdayAssignScreen(
                                     // Save shift right away if there are no duplicates
                                     saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
                                     Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                                    if (busyDayCheckState) {
+                                        println("Busy day, date: $calendarDate")
+                                    }
                                 }
                             } else {
                                 // Show training dialog and block from saving
@@ -150,16 +177,32 @@ fun WeekdayAssignScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(3.dp),
             contentPadding = PaddingValues(vertical = 1.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            //horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item {
-                IconButton(onClick = { infoDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = "Add Staff",
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(30.dp)
-                    )
+            item {////////////////////////////////////////////////////////////////// CHECKBOX FOR BUSY DAY
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = busyDayCheckState,
+                            onCheckedChange = { isChecked ->
+                                busyDayCheckState = isChecked
+                            }
+                        )
+                        Text("Busy Day")
+                    }
+                    IconButton(onClick = { infoDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = "Info",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .size(35.dp)
+                                .padding(end = 5.dp)
+                        )
+                    }
                 }
             }
             item {
@@ -171,6 +214,11 @@ fun WeekdayAssignScreen(
             item {
                 DropdownForStaff2(dbHelper, calendarDate, context, staffList, dayName, previousOpeningIds, openingShift)
             }
+            if (busyDayCheckState) {
+                item {
+                    DropdownForBusyStaff1(dbHelper, calendarDate, context, staffList, dayName, previousOpeningIds, openingShift)
+                }
+            }
             item {
                 CloseTitleCard()
             }
@@ -179,6 +227,11 @@ fun WeekdayAssignScreen(
             }
             item {
                 DropdownForStaff4(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
+            }
+            if (busyDayCheckState) {
+                item {
+                    DropdownForBusyStaff2(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
+                }
             }
         }
 
@@ -620,6 +673,103 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
 }
 
 @Composable
+// this holds the dropdown to assign the second staff member
+private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+    val shift = when(day)
+    {
+        "MONDAY" -> ShiftTimes.M_OPEN
+        "TUESDAY" -> ShiftTimes.T_OPEN
+        "WEDNESDAY" -> ShiftTimes.W_OPEN
+        "THURSDAY" -> ShiftTimes.TH_OPEN
+        "FRIDAY" -> ShiftTimes.F_OPEN
+        else -> ShiftTimes.M_OPEN
+    }
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift)  && it.status == "active" && !shiftMembers.contains(it.id)
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+    var selected by remember { mutableStateOf<StaffMember?>(null) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
+
+    if(shiftMembers[1] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[1])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
+
+    Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
+        ) {
+            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = "<Remove shift assignment>") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
+                        if (shiftMembers[1] != 0) {
+                            previousOpeningShiftIDs[1] = shiftMembers[1]
+                            shiftNotChanged = false
+                        }
+                    }
+                    shiftMembers[1] = 0
+                }
+            )
+            filteredStaff.forEachIndexed { index, staff ->
+                DropdownMenuItem(
+                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    onClick = {
+                        selected = staff
+                        expanded = false
+                        if (shiftMembers[1] == 0) {
+                            shiftMembers[1] = staff.id
+                        } else {
+                            // update shift
+                            if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
+                                if (shiftMembers[1] != 0) {
+                                    previousOpeningShiftIDs[1] = shiftMembers[1]
+                                    shiftNotChanged = false
+                                }
+                            }
+                            shiftMembers[1] = staff.id
+                        }
+                    }
+                )
+            }
+
+        }
+    }
+    dbHelper.close()
+}
+
+@Composable
 // this card holds the title "Close"
 private fun CloseTitleCard() {
     Card(
@@ -828,6 +978,103 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
             }
         }
     }
+}
+
+@Composable
+// this holds the dropdown to assign the second staff member
+private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+    val shift = when(day)
+    {
+        "MONDAY" -> ShiftTimes.M_OPEN
+        "TUESDAY" -> ShiftTimes.T_OPEN
+        "WEDNESDAY" -> ShiftTimes.W_OPEN
+        "THURSDAY" -> ShiftTimes.TH_OPEN
+        "FRIDAY" -> ShiftTimes.F_OPEN
+        else -> ShiftTimes.M_OPEN
+    }
+    var filteredStaff: List<StaffMember> = staffList.filter {(it.availability).contains(shift)  && it.status == "active" && !shiftMembers.contains(it.id)
+            && !dbHelper.hasAvailabilityException(dbHelper.readableDatabase, it.id.toString(), calendarDate) }
+
+    // DropdownMenu
+    var expanded by remember { mutableStateOf(false) } // whether the dropdown menu is currently expanded or not
+    var selectedIndex by remember { mutableStateOf(0) } // keeps track of the index of the selected item in the staff list
+    var selected by remember { mutableStateOf<StaffMember?>(null) }
+    var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
+
+    if(shiftMembers[1] > 0)
+    {
+        for (s:StaffMember in staffList)
+        {
+            if(s.id == shiftMembers[1])
+            {
+                selected = s
+                break;
+            }
+        }
+    }
+
+    Box( // container
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentSize(Alignment.TopStart),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(16.dp)
+        ) {
+            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(text = "<Remove shift assignment>") },
+                onClick = {
+                    selected = null
+                    expanded = false
+                    if (shiftNotChanged) {
+                        // only save previously saved shift id, not all changes to shift id
+                        if (shiftMembers[1] != 0) {
+                            previousClosingShiftIDs[1] = shiftMembers[1]
+                            shiftNotChanged = false
+                        }
+                    }
+                    shiftMembers[1] = 0
+                }
+            )
+            filteredStaff.forEachIndexed { index, staff ->
+                DropdownMenuItem(
+                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    onClick = {
+                        selected = staff
+                        expanded = false
+                        if (shiftMembers[1] == 0) {
+                            shiftMembers[1] = staff.id
+                        } else {
+                            // update shift
+                            if (shiftNotChanged) {
+                                // only save previously saved shift id, not all changes to shift id
+                                if (shiftMembers[1] != 0) {
+                                    previousClosingShiftIDs[1] = shiftMembers[1]
+                                    shiftNotChanged = false
+                                }
+                            }
+                            shiftMembers[1] = staff.id
+                        }
+                    }
+                )
+            }
+
+        }
+    }
+    dbHelper.close()
 }
 
 private fun loadShiftEmployeesFromDatabase(context: Context, date:String, shift:String): IntArray {
