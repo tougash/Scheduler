@@ -2,11 +2,15 @@ package com.example.cmpt395_w24borg
 
 import android.content.Context
 import android.database.Cursor
+import android.database.sqlite.SQLiteException
+import android.os.Bundle
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -35,11 +40,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -55,7 +64,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -66,12 +79,18 @@ import com.kizitonwose.calendar.core.DayPosition
 import com.kizitonwose.calendar.core.daysOfWeek
 import com.kizitonwose.calendar.core.nextMonth
 import com.kizitonwose.calendar.core.previousMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
+import java.time.format.DateTimeParseException
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -80,6 +99,7 @@ import java.util.Locale
 fun CalendarScreen(navController: NavController) {
 
     val context = LocalContext.current
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -171,6 +191,16 @@ fun CalendarScreen(navController: NavController) {
             val selection by remember { mutableStateOf<CalendarDay?>(null) }
 
             var assignedShifts = GetAssignedShifts(context)
+            var busyDays = GetBusyDays(context)
+
+            LaunchedEffect(Unit) {
+                assignedShifts = withContext(Dispatchers.IO) {
+                    GetAssignedShifts(context)
+                }
+                busyDays = withContext(Dispatchers.IO) {
+                    GetBusyDays(context)
+                }
+            }
 
             // displays the current Month and Year and allows the user to change months
             SimpleCalendarTitle(
@@ -193,6 +223,7 @@ fun CalendarScreen(navController: NavController) {
                     day -> Day(
                         day = day,
                         isSelected = selection == day,
+                        busyDays,
                         assignedShifts,
                         onClickedDay = { clickedDate ->
                         selectedDate = clickedDate.date
@@ -204,14 +235,24 @@ fun CalendarScreen(navController: NavController) {
                     DaysOfWeekTitle(daysOfWeek = daysOfWeek) // Use the title as month header
                 },
                 monthBody = { _, content ->
-                    Box(
-                        modifier = Modifier.background(
-                            Color.White
+                    /*Row(modifier = Modifier.fillMaxHeight()) {
+                        repeat(7) { index ->
+                            // Create a dummy Day with a unique key to differentiate it from actual days
+                            Day(
+                                day = CalendarDay(LocalDate.MIN, DayPosition.OutDate),
+                                isBusy = false,
+                                isSelected = false,
+                                assignedShifts,
+                                onClickedDay = { *//* Handle click event if needed *//* })
+                        }*/
+                        Box(
+                            modifier = Modifier.background(
+                                Color.White
                             )
                         )
-                    {
-                        content()
-                    }
+                        {
+                            content()
+                        }
                 }
             )
         }
@@ -222,6 +263,7 @@ fun CalendarScreen(navController: NavController) {
 fun Day(
     day: CalendarDay,
     isSelected: Boolean = false,
+    busyDays: Set<LocalDate>,
     assignedShifts: Map<LocalDate, List <Pair<Int, String>>>,
     onClickedDay: (CalendarDay) -> Unit
 ) {
@@ -243,6 +285,7 @@ fun Day(
     // OR if it's a weekend and there are less than 2 employees assigned
     if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
         || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)
+        || ((assignedTotal < 6 && isWeekday && busyDays.contains(day.date) && day.position == DayPosition.MonthDate))
     ) {
         missingShifts = true
     }
@@ -285,6 +328,18 @@ fun Day(
                 )
             }
 
+        if (busyDays.contains(day.date) && day.position == DayPosition.MonthDate) {
+            Icon(
+                Icons.Filled.Star,
+                contentDescription = "Busy Day",
+                tint = Color.Yellow,
+                modifier = Modifier
+                    .size(15.dp)
+                    .padding(end = 2.dp)
+                    .align(Alignment.TopStart)
+            )
+        }
+
         // draws the lines for the assigned shifts
         if ((day.position != DayPosition.OutDate) && (day.position != DayPosition.InDate)) {
             Column(
@@ -292,7 +347,7 @@ fun Day(
                     .align(Alignment.BottomCenter)
                     .padding(vertical = 4.dp)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 for (staff in assignedStaffOpen) {
                     Box(
@@ -326,6 +381,41 @@ fun Day(
             }
         }
     }
+}
+
+// retrieves the busy days from the database
+fun GetBusyDays(context: Context): Set<LocalDate> {
+    val busyDays = mutableSetOf<LocalDate>()
+    val dbHelper = DatabaseHelper(context)
+
+    try {
+        val db = dbHelper.readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT ${DatabaseHelper.COLUMN_BUSY_DATE} FROM ${DatabaseHelper.TABLE_BUSY_DAYS}",
+            null
+        )
+
+        if (cursor.moveToFirst()) {
+            val columnIndexDate = cursor.getColumnIndex(DatabaseHelper.COLUMN_BUSY_DATE)
+            while (!cursor.isAfterLast) {
+                val dateString = cursor.getString(columnIndexDate)
+                try {
+                    val date = LocalDate.parse(dateString)
+                    busyDays.add(date)
+                } catch (e: DateTimeParseException) {
+                    Log.e("GetBusyDays", "Error parsing date: $dateString", e)
+                }
+                cursor.moveToNext()
+            }
+        }
+
+        cursor.close()
+        db.close()
+    } catch (e: SQLiteException) {
+        Log.e("GetBusyDays", "Error retrieving busy days from database", e)
+    }
+    println("GetBusyDays function")
+    return busyDays
 }
 
 // retrieves the assigned shifts from the database

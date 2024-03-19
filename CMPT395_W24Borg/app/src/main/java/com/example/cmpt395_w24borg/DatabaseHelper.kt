@@ -15,7 +15,7 @@ class DatabaseHelper(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "STAFF_SCHEDULING"
-        const val DATABASE_VERSION = 25
+        const val DATABASE_VERSION = 27
 
         // STAFF table columns
         const val TABLE_STAFF = "STAFF"
@@ -57,6 +57,11 @@ class DatabaseHelper(context: Context) :
         const val COLUMN_EXCEPTION_ID = "ID"
         const val COLUMN_EXCEPTION_STAFF_ID = "STAFF_ID"
         const val COLUMN_DATE = "DATE"
+
+        // BUSY_DAYS table columns
+        const val TABLE_BUSY_DAYS = "BUSY_DAYS"
+        const val COLUMN_DAY_ID = "ID"
+        const val COLUMN_BUSY_DATE = "BUSY_DATE"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -88,11 +93,17 @@ class DatabaseHelper(context: Context) :
                         "$COLUMN_DATE TEXT)"
                 )
 
+        val CREATE_BUSY_DAY_TABLE = (
+                "CREATE TABLE $TABLE_BUSY_DAYS ($COLUMN_DAY_ID INTEGER " +
+                        "PRIMARY KEY AUTOINCREMENT, $COLUMN_BUSY_DATE TEXT)"
+                )
+
         // Execute the queries to create the tables
         db.execSQL(CREATE_STAFF_TABLE)
         db.execSQL(CREATE_SHIFTS_TABLE)
         db.execSQL(CREATE_AVAILABILITY_DAYS_TABLE)
         db.execSQL(CREATE_AVAILABILITY_EXCEPTION_TABLE)
+        db.execSQL(CREATE_BUSY_DAY_TABLE)
 
         // Use a separate database instance for inserting initial data
         insertInitialData(db)
@@ -140,6 +151,8 @@ class DatabaseHelper(context: Context) :
         insertAvailabilityDay(db, 17, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
         insertAvailabilityDay(db, 18, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
         insertAvailabilityDay(db, 19, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
+
+        insertBusyDay(db, "2024-03-14")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -147,6 +160,7 @@ class DatabaseHelper(context: Context) :
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SHIFTS")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_AVAILABILITY_DAYS")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_AVAILABILITY_EXCEPTION")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_BUSY_DAYS")
 
         onCreate(db)
     }
@@ -206,6 +220,32 @@ class DatabaseHelper(context: Context) :
         return hasException
     }
 
+    // true if busy day has already been added for the specified date
+    fun hasBusyDay(db: SQLiteDatabase, selectedDate: String): Boolean {
+        val query = ("SELECT * FROM $TABLE_BUSY_DAYS WHERE $COLUMN_BUSY_DATE = ?")
+        val cursor = db.rawQuery(query, arrayOf(selectedDate))
+        val hasBusy = cursor.count > 0
+        cursor.close()
+        return hasBusy
+    }
+
+    fun insertBusyDay(db: SQLiteDatabase, date: String) {
+        // check that the busy day has not already been added
+        if (!hasBusyDay(db, date)) {
+            val values = ContentValues().apply {
+                put(COLUMN_BUSY_DATE, date)
+            }
+            db.insert(TABLE_BUSY_DAYS, null, values)
+        }
+    }
+
+    fun removeBusyDay(db: SQLiteDatabase, date: String) {
+        if (hasBusyDay(db, date)) {
+            val whereClause = "$COLUMN_BUSY_DATE = ?"
+            val whereArgs = arrayOf(date)
+            db.delete(TABLE_BUSY_DAYS, whereClause, whereArgs)
+        }
+    }
     fun insertAvailabilityDay(db: SQLiteDatabase, staffId: Int, sun: String, mOpen: String, mClose: String, tOpen:
     String, tClose: String, wOpen: String, wClose: String, thOpen: String, thClose: String, fOpen:
                               String, fClose: String, sat: String) {
