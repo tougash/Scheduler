@@ -230,7 +230,7 @@ fun WeekdayAssignScreen(
             }
             if (busyDayCheckState) {
                 item {
-                    DropdownForBusyStaff2(dbHelper, calendarDate, context, staffList, dayName, previousOpeningIds, openingShift)
+                    DropdownForBusyStaff2(dbHelper, calendarDate, context, staffList, dayName, previousClosingIds, closingShift)
                 }
             }
         }
@@ -982,7 +982,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
 
 @Composable
 // this holds the dropdown to assign the second staff member
-private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousOpeningShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
+private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
         "MONDAY" -> ShiftTimes.M_OPEN
@@ -1042,7 +1042,7 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
                     if (shiftNotChanged) {
                         // only save previously saved shift id, not all changes to shift id
                         if (shiftMembers[1] != 0) {
-                            previousOpeningShiftIDs[1] = shiftMembers[1]
+                            previousClosingShiftIDs[1] = shiftMembers[1]
                             shiftNotChanged = false
                         }
                     }
@@ -1062,7 +1062,7 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
                             if (shiftNotChanged) {
                                 // only save previously saved shift id, not all changes to shift id
                                 if (shiftMembers[1] != 0) {
-                                    previousOpeningShiftIDs[1] = shiftMembers[1]
+                                    previousClosingShiftIDs[1] = shiftMembers[1]
                                     shiftNotChanged = false
                                 }
                             }
