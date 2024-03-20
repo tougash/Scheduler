@@ -441,7 +441,7 @@ fun EditScreen(
                 }
                 item {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Button(
+                    Button( //////////////////////////////////////////////////////////////////////// BUTTON TO ADD TIME OFF
                         onClick = { datePickerDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RectangleShape
@@ -520,34 +520,16 @@ fun EditScreen(
     if (datePickerDialog) { //////////////////////////////////////////////////////////////////////// INVOKES THE DATEPICKER WHEN ADD TIME OFF BUTTON IS PRESSED
         DatePickerCompose(  //////////////////////////////////////////////////////////////////////// THIS IS RESPONSIBLE FOR ADDING TIME OFF TO A LIST FOR UI TO DISPLAY
             onDismiss = { datePickerDialog = false },
-            onStartDateSelect = { selectedStartDate ->
-                if (!timeOffReqs.contains(selectedStartDate)) {
+            onDateSelect = { selectedDate ->
+                if (!timeOffReqs.contains(selectedDate)) {
                     if (staffId != null) {
-                        timeOffReqs.add(selectedStartDate)
-                        timeOffReqs = timeOffReqs.toList().toMutableList()
+                        //dBHelper.insertAvailabilityException(dBHelper.writableDatabase, staffId, selectedDate.toString())
+                        timeOffReqs.add(selectedDate)
                     }
                 } else {
                     Toast.makeText(context, "You have already added that date.", Toast.LENGTH_LONG).show()
                 }
                 datePickerDialog = false
-            },
-            onEndDateSelect = { selectedEndDate ->
-                if (!timeOffReqs.contains(selectedEndDate)) {
-                    if (staffId != null) {
-                        val selectedStartDate = timeOffReqs.lastOrNull()
-                        if (selectedStartDate != null) {
-                            // for each date from selectedStartDate + 1 to selectedEndDate, add the date
-                            val dates = mutableListOf<LocalDate>()
-                            var currentDate = selectedStartDate.plusDays(1)
-                            while (currentDate <= selectedEndDate) {
-                                dates.add(currentDate)
-                                currentDate = currentDate.plusDays(1)
-                            }
-                            timeOffReqs.addAll(dates)
-                            timeOffReqs = timeOffReqs.toList().toMutableList()
-                        }
-                    }
-                }
             }
         )
     }
@@ -1759,9 +1741,9 @@ private fun TimeOffTitleCard() {
 // referenced from: https://github.com/MariaLuiza-CS/DateAndTimePicker/blob/main/app/src/main/java/com/example/dateandtimepicker/MainActivity.kt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickerCompose(onDismiss: () -> Unit, onStartDateSelect: (LocalDate) -> Unit, onEndDateSelect: ((LocalDate) -> Unit)? = null) {
-    // this disables any dates outside of the current month AND the days before the current date
-    val state = rememberDateRangePickerState(selectableDates = PresentSelectableDates)
+fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) {
+    // this disables any dates before the current date
+    val state = rememberDatePickerState(selectableDates = PresentSelectableDates)
 
     val dateColors = DatePickerDefaults.colors(
         selectedDayContainerColor = MaterialTheme.colorScheme.primary,
@@ -1769,49 +1751,37 @@ fun DatePickerCompose(onDismiss: () -> Unit, onStartDateSelect: (LocalDate) -> U
         todayContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         todayDateBorderColor = MaterialTheme.colorScheme.onTertiaryContainer
     )
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
-
-            DateRangePicker(
-                state = state,
-                colors = dateColors,
-                showModeToggle = false,
-                title = {}
-            )
-            FloatingActionButton( ////////////////////////////////////////////////////////////////// CANCEL BUTTON
-                onClick = {
-                    onDismiss()
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(16.dp)
-            ) {
-                Icon(Icons.Default.Clear, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-
-            FloatingActionButton( ////////////////////////////////////////////////////////////////// CONFIRM BUTTON
+    DatePickerDialog(
+        onDismissRequest = {
+            onDismiss() },
+        confirmButton = {
+            TextButton(
                 onClick = {
                     onDismiss()
                     // if user doesn't select a date but presses OK, it will default to today's date
-                    // if user selects a date, it will add 86400000 milliseconds = 1 day (the conversion is a day off for some reason)
-                    val selectedStartDate = (state.selectedStartDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
-                    if (selectedStartDate != null) {
-                        onStartDateSelect(selectedStartDate)
+                    // if user selects a date, it will add 86400000 milliseconds (the conversion is a day off for some reason)
+                    val selectedDate = (state.selectedDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
+                    if (selectedDate != null) {
+                        onDateSelect(selectedDate)
                     }
-
-                    val selectedEndDate = (state.selectedEndDateMillis?.plus(86_400_000L) ?: System.currentTimeMillis())?.let { ConvertMillisToDate(it) }
-                    if (selectedEndDate != null && onEndDateSelect != null) {
-                        onEndDateSelect(selectedEndDate)
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                    println("Date: $selectedDate")
+                }
             ) {
-                Icon(Icons.Default.Check, contentDescription = "Save", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
+                Text("OK", color = MaterialTheme.colorScheme.onSurface)
+            } },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                }
+            ) {
+                Text("CANCEL", color = MaterialTheme.colorScheme.onSurface)
+            } },
+    ) {
+        DatePicker(
+            state = state,
+            colors = dateColors
+        )
     }
 }
 
