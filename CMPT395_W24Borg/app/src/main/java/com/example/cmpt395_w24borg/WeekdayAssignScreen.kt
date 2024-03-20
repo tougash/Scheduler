@@ -97,9 +97,7 @@ fun WeekdayAssignScreen(
     var saveIfDuplicates by remember { mutableStateOf(false) }
     var trainingDialog by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf(false) }
-
-    var busyDayCheckState by remember { mutableStateOf(false) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
-    val db = dbHelper.readableDatabase
+    var busyDayCheckState by remember { mutableStateOf(dbHelper.hasBusyDay(dbHelper.readableDatabase, calendarDate)) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
 
     Scaffold(
         topBar = {
@@ -134,10 +132,6 @@ fun WeekdayAssignScreen(
                         onClick = { //////////////////////////////////////////////////////////////// SAVE BUTTON
                             val trainingSatisfied = assessTrainingStatus(dbHelper, openingShift, closingShift, previousOpeningIds, previousClosingIds)
 
-                            /*if (busyDayCheckState) { ///////////////////////////////////////////// THIS IS WHERE THE APP CRASHES WHEN HITTING THE SAVE BUTTON
-                                dbHelper.insertBusyDay(db, calendarDate)
-                            }*/
-
                             if (trainingSatisfied) {
                                 val duplicates = (openingShift[0] in closingShift && openingShift[0] != 0) || (openingShift[1] in closingShift && openingShift[1] != 0)
                                 if (duplicates) {
@@ -145,7 +139,7 @@ fun WeekdayAssignScreen(
                                 }
                                 else {
                                     // Save shift right away if there are no duplicates
-                                    saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+                                    saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper, busyDayCheckState)
                                     Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                                     if (busyDayCheckState) {
                                         println("Busy day, date: $calendarDate")
@@ -277,7 +271,7 @@ fun WeekdayAssignScreen(
         }
         // Saves if user agrees to proceed with duplicates
         if (saveIfDuplicates) {
-            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper)
+            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper, busyDayCheckState)
             Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
             saveIfDuplicates = false
         }
@@ -371,7 +365,7 @@ private fun assessTrainingStatus(dbHelper: DatabaseHelper, openingShift: IntArra
 private fun saveAssignedShift(
     openingShift: IntArray, closingShift: IntArray,
     previousOpeningIds: MutableList<Int>, previousClosingIds: MutableList<Int>,
-    calendarDate: String, dbHelper: DatabaseHelper
+    calendarDate: String, dbHelper: DatabaseHelper, busyDayCheckState: Boolean
 ) {
     val db = dbHelper.writableDatabase
 
@@ -420,6 +414,13 @@ private fun saveAssignedShift(
     }
     if (closingShift[1] != 0) {
         dbHelper.insertShift(db, closingShift[1], calendarDate,"close")
+    }
+
+    // update busy day status for this calendar date
+    if (busyDayCheckState) {
+        dbHelper.insertBusyDay(db, calendarDate)
+    } else {
+        dbHelper.removeBusyDay(db, calendarDate)
     }
 }
 
@@ -981,7 +982,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
 }
 
 @Composable
-// this holds the dropdown to assign the second staff member
+// this holds the dropdown to assign the second busy staff member
 private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String, context: Context, staffList: List<StaffMember>, day: String, previousClosingShiftIDs: MutableList<Int>, shiftMembers:IntArray) {
     val shift = when(day)
     {
