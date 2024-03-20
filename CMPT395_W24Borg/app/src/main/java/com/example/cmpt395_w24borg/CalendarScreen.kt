@@ -3,14 +3,12 @@ package com.example.cmpt395_w24borg
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
-import android.os.Bundle
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,32 +21,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -60,15 +60,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -80,9 +79,6 @@ import com.kizitonwose.calendar.core.daysOfWeek
 import com.kizitonwose.calendar.core.nextMonth
 import com.kizitonwose.calendar.core.previousMonth
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -99,6 +95,7 @@ import java.util.Locale
 fun CalendarScreen(navController: NavController) {
 
     val context = LocalContext.current
+    var infoDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -113,6 +110,22 @@ fun CalendarScreen(navController: NavController) {
                         fontSize = 30.sp,
                         modifier = Modifier.padding(8.dp)
                     )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            infoDialog = true
+                        },
+                        modifier = Modifier.padding(start = 5.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Info,
+                            contentDescription = "Info",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .size(35.dp)
+                        )
+                    }
                 }
             )
         },
@@ -132,8 +145,14 @@ fun CalendarScreen(navController: NavController) {
                                 Icons.Outlined.Groups,
                                 contentDescription = "Staff",
                                 tint = MaterialTheme.colorScheme.secondary
-                            ) },
-                        label = { Text(text = "Staff", color = MaterialTheme.colorScheme.secondary) },
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = "Staff",
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        },
                         selected = navController.currentDestination?.route == Screen.StaffListScreen.route,
                         enabled = true,
                         onClick = {
@@ -155,7 +174,9 @@ fun CalendarScreen(navController: NavController) {
                         label = {
                             Text(
                                 text = "Schedule",
-                                color = Color(0xFF001D41)) },
+                                color = Color(0xFF001D41)
+                            )
+                        },
                         selected = true,
                         enabled = false,
                         onClick = {
@@ -189,7 +210,6 @@ fun CalendarScreen(navController: NavController) {
             val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
             var selectedDate by remember { mutableStateOf(LocalDate.now()) }
             val selection by remember { mutableStateOf<CalendarDay?>(null) }
-
             var assignedShifts = GetAssignedShifts(context)
             var busyDays = GetBusyDays(context)
 
@@ -217,47 +237,78 @@ fun CalendarScreen(navController: NavController) {
                     }
                 },
             )
-            HorizontalCalendar(
-                state = state,
-                dayContent = {
-                    day -> Day(
-                        day = day,
-                        isSelected = selection == day,
-                        busyDays,
-                        assignedShifts,
-                        onClickedDay = { clickedDate ->
-                        selectedDate = clickedDate.date
-                        // Go to WeekdayAssignScreen with the selected date when a day is clicked
-                        navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.date}")
+            Box(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // column for left side boxes
+                    Box(
+                        modifier = Modifier.width(50.dp)
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(25.dp))
+                            var numberOfRows by remember { mutableStateOf(0) }
+
+                            LaunchedEffect(visibleMonth) {
+                                val firstDayOfMonth = LocalDate.of(visibleMonth.yearMonth.year, visibleMonth.yearMonth.monthValue, 1)
+                                val firstDayOfWeek = (firstDayOfMonth.dayOfWeek.value % 7) + 1 // adjust to make Sunday 1
+                                val daysInMonth = visibleMonth.yearMonth.lengthOfMonth()
+                                val outdates = firstDayOfWeek - 1 // number of outdates
+                                val totalDays = daysInMonth + outdates
+                                numberOfRows = (totalDays + 6) / 7 // dividing by 7 to get the number of rows and rounding up
+                            }
+                            repeat(numberOfRows) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(53.5.dp)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .border(width = 1.dp, color = Color.White)
+                                        .clickable(
+                                            enabled = true,
+                                            onClick = { /*TODO*/ }
+                                        )
+                                )
+                            }
                         }
-                    ) },
-                monthHeader = {
-                    DaysOfWeekTitle(daysOfWeek = daysOfWeek) // Use the title as month header
-                },
-                monthBody = { _, content ->
-                    /*Row(modifier = Modifier.fillMaxHeight()) {
-                        repeat(7) { index ->
-                            // Create a dummy Day with a unique key to differentiate it from actual days
+                    }
+                    // HorizontalCalendar
+                    HorizontalCalendar(
+                        state = state,
+                        dayContent = { day ->
                             Day(
-                                day = CalendarDay(LocalDate.MIN, DayPosition.OutDate),
-                                isBusy = false,
-                                isSelected = false,
+                                day = day,
+                                isSelected = selection == day,
+                                busyDays,
                                 assignedShifts,
-                                onClickedDay = { *//* Handle click event if needed *//* })
-                        }*/
-                        Box(
-                            modifier = Modifier.background(
-                                Color.White
+                                onClickedDay = { clickedDate ->
+                                    selectedDate = clickedDate.date
+                                    // Go to WeekdayAssignScreen with the selected date when a day is clicked
+                                    navController.navigate("${Screen.WeekdayAssignScreen.route}/${clickedDate.date}")
+                                }
                             )
-                        )
-                        {
-                            content()
+                        },
+                        monthHeader = {
+                            DaysOfWeekTitle(daysOfWeek = daysOfWeek) // Use the title as month header
+                        },
+                        monthBody = { _, content ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight()
+                            ) {
+                                content()
+                            }
                         }
+                    )
                 }
-            )
+            }
+        }
+        if (infoDialog) {
+            InstructionDialog(onDismissRequest = { infoDialog = false }, onConfirmation = { infoDialog = false})
+            }
         }
     }
-}
 
 @Composable
 fun Day(
@@ -285,7 +336,8 @@ fun Day(
     // OR if it's a weekend and there are less than 2 employees assigned
     if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
         || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)
-        || ((assignedTotal < 6 && isWeekday && busyDays.contains(day.date) && day.position == DayPosition.MonthDate))
+        || ((assignedTotal < 6 && isWeekday && busyDays.contains(day.date) && day.position == DayPosition.MonthDate)) ||
+        ((assignedTotal < 3 && isWeekend && busyDays.contains(day.date) && day.position == DayPosition.MonthDate))
     ) {
         missingShifts = true
     }
@@ -332,7 +384,7 @@ fun Day(
             Icon(
                 Icons.Filled.Star,
                 contentDescription = "Busy Day",
-                tint = Color.Yellow,
+                tint = Color(0xFFFF9800),
                 modifier = Modifier
                     .size(15.dp)
                     .padding(end = 2.dp)
@@ -383,6 +435,65 @@ fun Day(
     }
 }
 
+@Composable
+private fun InstructionDialog(
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit) {
+
+    val iconError = "inlineContentError"
+    val iconStar = "inlineContentStar"
+
+    val iconText = buildAnnotatedString {
+        append("Days marked with a red alert (")
+        appendInlineContent(iconError, "[iconError]")
+        append(") indicate missing assigned shifts.")
+        append("\n\nDays marked with a star (")
+        appendInlineContent(iconStar, "[iconStar]")
+        append(") indicate busy days.\n\nThe boxes on the left of the calendar will indicate if a staff member hasn't been assigned for the week.")
+    }
+
+    val inlineContent = mapOf(
+        iconError to InlineTextContent(Placeholder(
+            width = 18.sp,
+            height = 18.sp,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextBottom
+        )
+        ) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = "", tint = Color.Red)
+        },
+        iconStar to InlineTextContent(Placeholder(
+            width = 18.sp,
+            height = 18.sp,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextBottom
+        )
+        ) {
+            Icon(Icons.Filled.Star, contentDescription = "", tint = Color(0xFFFF9800))
+        }
+    )
+
+    AlertDialog(
+        icon = {
+            Icon(Icons.Outlined.Info, contentDescription = "Example Icon") },
+        text = {
+            Text(text = iconText,
+                inlineContent = inlineContent,
+                fontSize = 18.sp)
+        },
+        onDismissRequest = {
+            onDismissRequest()
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmation()
+                }
+            ) {
+                Text("OK", color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+        }
+    )
+}
+
 // retrieves the busy days from the database
 fun GetBusyDays(context: Context): Set<LocalDate> {
     val busyDays = mutableSetOf<LocalDate>()
@@ -414,7 +525,6 @@ fun GetBusyDays(context: Context): Set<LocalDate> {
     } catch (e: SQLiteException) {
         Log.e("GetBusyDays", "Error retrieving busy days from database", e)
     }
-    println("GetBusyDays function")
     return busyDays
 }
 

@@ -81,7 +81,7 @@ fun WeekendAssignScreen(
     var previousShiftIDs by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
     var trainingDialog by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf(false) }
-    var busyDayCheckState by remember { mutableStateOf(false) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
+    var busyDayCheckState by remember { mutableStateOf(dbHelper.hasBusyDay(dbHelper.readableDatabase, calendarDate)) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
 
     // Function to get staff member IDs working on this day
     if (shiftIDs.all { it == 0 }) {
@@ -121,7 +121,7 @@ fun WeekendAssignScreen(
                         onClick = {
                             val trainingSatisfied = assessTrainingStatus(dbHelper, shiftIDs, previousShiftIDs)
                             if (trainingSatisfied) {
-                                saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper)
+                                saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper, busyDayCheckState)
                                 Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
                             }
                             else {
@@ -251,7 +251,7 @@ private fun assessTrainingStatus(dbHelper: DatabaseHelper, shiftIDs: MutableList
 
 private fun saveAssignedShift(
     previousShiftIDs: MutableList<Int>, shiftIDs: MutableList<Int>,
-    calendarDate: String, dbHelper: DatabaseHelper
+    calendarDate: String, dbHelper: DatabaseHelper, busyDayCheckState: Boolean
 ) {
     val db = dbHelper.writableDatabase
     // remove shifts if id is 0 and there is a previous shift id
@@ -271,6 +271,13 @@ private fun saveAssignedShift(
     }
     if (shiftIDs[1] != 0) {
         dbHelper.insertShift(db, shiftIDs[1], calendarDate,"full")
+    }
+
+    // update busy day status for this calendar date
+    if (busyDayCheckState) {
+        dbHelper.insertBusyDay(db, calendarDate)
+    } else {
+        dbHelper.removeBusyDay(db, calendarDate)
     }
 }
 
