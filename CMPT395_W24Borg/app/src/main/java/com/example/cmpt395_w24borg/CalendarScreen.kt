@@ -336,7 +336,8 @@ fun Day(
     // OR if it's a weekend and there are less than 2 employees assigned
     if ((assignedTotal < 4 && isWeekday && day.position == DayPosition.MonthDate)
         || (assignedTotalWknd < 2 && isWeekend && day.position == DayPosition.MonthDate)
-        || ((assignedTotal < 6 && isWeekday && busyDays.contains(day.date) && day.position == DayPosition.MonthDate))
+        || ((assignedTotal < 6 && isWeekday && busyDays.contains(day.date) && day.position == DayPosition.MonthDate)) ||
+        ((assignedTotal < 3 && isWeekend && busyDays.contains(day.date) && day.position == DayPosition.MonthDate))
     ) {
         missingShifts = true
     }
