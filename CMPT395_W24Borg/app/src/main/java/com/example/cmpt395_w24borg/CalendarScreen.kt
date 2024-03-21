@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
@@ -128,7 +129,23 @@ fun CalendarScreen(navController: NavController) {
                                 .size(35.dp)
                         )
                     }
-                }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            //PdfMaker.makePdf()
+                        },
+                        modifier = Modifier.padding(start = 5.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Download,
+                            contentDescription = "Download",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .size(35.dp)
+                        )
+                    }
+                },
             )
         },
         bottomBar = {
