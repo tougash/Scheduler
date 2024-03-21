@@ -69,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.cmpt395_w24borg.objects.StaffMember
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -227,6 +229,15 @@ fun CalendarScreen(navController: NavController) {
             val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
             var selectedDate by remember { mutableStateOf(LocalDate.now()) }
             val selection by remember { mutableStateOf<CalendarDay?>(null) }
+
+            // A map with the format of: Map<MutableList<LocalDate>, List<Int>>
+            // Each entry: [start date of that week/row, end date of that week/row], [staff ids who are not scheduled that week]
+            val weeksAndUnscheduledStaff = notScheduledInWeeks(context, visibleMonth)
+            // Prints the map for testing purposes/to see what it looks like
+            weeksAndUnscheduledStaff.forEach { entry ->
+                println("${entry.key} : ${entry.value}")
+            }
+
             var assignedShifts = GetAssignedShifts(context)
             var busyDays = GetBusyDays(context)
 
@@ -688,4 +699,39 @@ private fun CalendarLayoutInfo.firstMostVisibleMonth(viewportPercent: Float = 50
             }
         }?.month
     }
+}
+
+private fun notScheduledInWeeks(context: Context, visibleMonth: CalendarMonth): Map<MutableList<LocalDate>, List<Int>> {
+    val dbHelper = DatabaseHelper(context)
+    val weeksAndUnscheduledStaff = mutableMapOf<MutableList<LocalDate>, List<Int>>()
+    val db = dbHelper.readableDatabase
+    // Separate month into rows (Sunday-Saturday)
+    for (week in visibleMonth.weekDays) {
+        val firstAndLastDayOfWeek = mutableListOf(week.first().date, week.last().date)
+        val staffNotScheduled = mutableListOf<Int>()
+
+        // Query to get staff members not scheduled in each week
+        val cursor: Cursor = db.rawQuery(
+            "SELECT * " +
+                    "FROM ${DatabaseHelper.TABLE_STAFF} " +
+                    "WHERE ${DatabaseHelper.COLUMN_ID} NOT IN " +
+                    "(SELECT ${DatabaseHelper.COLUMN_STAFF_ID} FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_SHIFT_DATE}>='${week.first().date}' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}<='${week.last().date}')",
+            null
+        )
+
+        if (cursor.moveToFirst()) {
+            do {
+                val idColIndex = cursor.getColumnIndex(DatabaseHelper.COLUMN_ID)
+                val id = cursor.getInt(idColIndex)
+                staffNotScheduled.add(id)
+
+            } while (cursor.moveToNext()) // Moves cursor to next row
+        }
+
+        // Add day range and unscheduled staff ids to Map
+        weeksAndUnscheduledStaff.put(firstAndLastDayOfWeek, staffNotScheduled)
+        cursor.close()
+    }
+    db.close()
+    return weeksAndUnscheduledStaff
 }
