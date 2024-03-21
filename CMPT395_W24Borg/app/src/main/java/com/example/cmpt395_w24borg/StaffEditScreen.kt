@@ -214,7 +214,7 @@ fun EditScreen(
                     if (staffId != null) {
                         val staffName = GetStaffName(staffId, context)
                         Text(
-                            text = "Edit Staff Member",
+                            text = "Edit $prefName",
                             fontSize = 25.sp
                         )
                     } else {
@@ -530,7 +530,7 @@ fun EditScreen(
                     Toast.makeText(context, "You have already added that date.", Toast.LENGTH_LONG).show()
                 }
                 datePickerDialog = false
-            }
+            }, prefName
         )
     }
 
@@ -1741,7 +1741,7 @@ private fun TimeOffTitleCard() {
 // referenced from: https://github.com/MariaLuiza-CS/DateAndTimePicker/blob/main/app/src/main/java/com/example/dateandtimepicker/MainActivity.kt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) {
+fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit, prefName: String) {
     // this disables any dates before the current date
     val state = rememberDatePickerState(selectableDates = PresentSelectableDates)
 
@@ -1780,7 +1780,8 @@ fun DatePickerCompose(onDismiss: () -> Unit, onDateSelect: (LocalDate) -> Unit) 
     ) {
         DatePicker(
             state = state,
-            colors = dateColors
+            colors = dateColors,
+            title = { Text(text = "Select time off for $prefName", modifier = Modifier.padding(16.dp)) }
         )
     }
 }
