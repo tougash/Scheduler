@@ -20,21 +20,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
+import androidx.compose.material.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,12 +72,12 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontWeight.Companion.Medium
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.cmpt395_w24borg.objects.StaffMember
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -85,6 +92,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
@@ -99,6 +107,8 @@ fun CalendarScreen(navController: NavController) {
 
     val context = LocalContext.current
     var infoDialog by remember { mutableStateOf(false) }
+    var missingStaffDialog by remember { mutableStateOf(false) }
+    var weekOf: Pair<MutableList<LocalDate>, List<Int>>? by remember { mutableStateOf(null) }
 
     Scaffold(
         topBar = {
@@ -271,32 +281,38 @@ fun CalendarScreen(navController: NavController) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     // column for left side boxes
                     Box(
-                        modifier = Modifier.width(50.dp)
+                        modifier = Modifier.width(48.dp)
                     ) {
                         Column {
-                            Spacer(modifier = Modifier.height(25.dp))
-                            var numberOfRows by remember { mutableStateOf(0) }
-
-                            LaunchedEffect(visibleMonth) {
-                                val firstDayOfMonth = LocalDate.of(visibleMonth.yearMonth.year, visibleMonth.yearMonth.monthValue, 1)
-                                val firstDayOfWeek = (firstDayOfMonth.dayOfWeek.value % 7) + 1 // adjust to make Sunday 1
-                                val daysInMonth = visibleMonth.yearMonth.lengthOfMonth()
-                                val outdates = firstDayOfWeek - 1 // number of outdates
-                                val totalDays = daysInMonth + outdates
-                                numberOfRows = (totalDays + 6) / 7 // dividing by 7 to get the number of rows and rounding up
-                            }
-                            repeat(numberOfRows) {
+                            Spacer(modifier = Modifier.height(24.dp))
+                            weeksAndUnscheduledStaff.entries.forEach { (week, unscheduledStaff) ->
+                                // displays a box on the left for each week
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(53.5.dp)
+                                        .height(60.dp)
                                         .background(MaterialTheme.colorScheme.primary)
                                         .border(width = 1.dp, color = Color.White)
                                         .clickable(
-                                            enabled = true,
-                                            onClick = { /*TODO*/ }
+                                            enabled = unscheduledStaff.isNotEmpty(),
+                                            onClick = {
+                                                weekOf = week to unscheduledStaff
+                                                missingStaffDialog = true
+                                            }
                                         )
-                                )
+                                ) {
+                                    Column(modifier = Modifier.align(Alignment.Center)) {
+                                        // displays red staff icon if unscheduled staff list is not empty
+                                        if (unscheduledStaff.isNotEmpty()) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.GroupAdd,
+                                                contentDescription = "Staff",
+                                                tint = Color.Red,
+                                                modifier = Modifier.size(23.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -333,10 +349,70 @@ fun CalendarScreen(navController: NavController) {
             }
         }
         if (infoDialog) {
-            InstructionDialog(onDismissRequest = { infoDialog = false }, onConfirmation = { infoDialog = false})
+            InstructionDialog(
+                onDismissRequest = { infoDialog = false },
+                onConfirmation = { infoDialog = false })
+        }
+
+        if (missingStaffDialog) {
+            Dialog(
+                onDismissRequest = { missingStaffDialog = false }
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(50.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(25.dp)
+                    ) {
+                        Text("Unscheduled Staff", fontWeight = Medium, fontSize = 20.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        weekOf?.let { (week, unscheduledStaff) ->
+                            Text(
+                                "${FormatDateForDisplay(week.first().toString())} to ${FormatDateForDisplay(week.last().toString())}",
+                                fontSize = 18.sp
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // sorts the names alphabetically
+                            val sortedStaffNames = unscheduledStaff.map { staffId ->
+                                GetStaffNames(context, staffId)
+                            }.sorted()
+
+                            sortedStaffNames.forEach { staffName ->
+                                Text("- $staffName", fontSize = 16.sp)
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("Please ensure these staff members are scheduled for at least one shift this week.", fontSize = 16.sp)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = {
+                                missingStaffDialog = false
+                            },
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                            colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent
+                                )
+                            ) {
+                            Text("OK", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
         }
     }
+}
 
 @Composable
 fun Day(
@@ -372,7 +448,7 @@ fun Day(
 
     Box(
         modifier = Modifier
-            .aspectRatio(0.9f) // This is important for square sizing!
+            .aspectRatio(0.8f) // This is important for square sizing!
             .height(70.dp)
             .padding(1.dp)
             .background(
@@ -420,43 +496,51 @@ fun Day(
             )
         }
 
-        // draws the lines for the assigned shifts
+        // draws the assigned shifts
         if ((day.position != DayPosition.OutDate) && (day.position != DayPosition.InDate)) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(vertical = 4.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                    .aspectRatio(0.8f) // This is important for square sizing!
+                    .height(70.dp)
+                    .padding(5.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                for (staff in assignedStaffOpen) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.tertiary)
-                    )
-                }
+                Column {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        for (staff in assignedStaffOpen) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .background(Color(0xFFE8C04B))
+                            )
+                        }
+                    }
 
-                for (staff in assignedStaffClose) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.onTertiaryContainer)
-                    )
-                }
+                    Spacer(modifier = Modifier.height(5.dp))
 
-                for (staff in assignedStaffWknd) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .padding(horizontal = 8.dp)
-                            .background(MaterialTheme.colorScheme.onTertiaryContainer)
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        for (staff in assignedStaffClose) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .background(Color(0xFF000080))
+                            )
+                        }
+
+                        for (staff in assignedStaffWknd) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .background(MaterialTheme.colorScheme.onTertiaryContainer)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -593,6 +677,36 @@ fun GetAssignedShifts(context: Context): Map<LocalDate, List<Pair<Int, String>>>
     return shifts
 }
 
+fun GetStaffNames(context: Context, staffId: Int): String {
+    val dbHelper: DatabaseHelper = DatabaseHelper(context)
+    val db = dbHelper.readableDatabase
+
+    val cursor: Cursor = db.rawQuery(
+        "SELECT ${DatabaseHelper.COLUMN_FIRST_NAME}, ${DatabaseHelper.COLUMN_PREFERRED_NAME}, ${DatabaseHelper.COLUMN_LAST_NAME} " +
+                "FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID} = $staffId",
+        null
+    )
+
+    var staffName = ""
+
+    if (cursor.moveToFirst()) {
+        val columnIndexFirstName = cursor.getColumnIndex(DatabaseHelper.COLUMN_FIRST_NAME)
+        val columnIndexPreferredName = cursor.getColumnIndex(DatabaseHelper.COLUMN_PREFERRED_NAME)
+        val columnIndexLastName = cursor.getColumnIndex(DatabaseHelper.COLUMN_LAST_NAME)
+
+        val firstName = cursor.getString(columnIndexFirstName)
+        val preferredName = cursor.getString(columnIndexPreferredName)
+        val lastName = cursor.getString(columnIndexLastName)
+
+        staffName = "$firstName \"$preferredName\" $lastName"
+    }
+
+    cursor.close()
+    db.close()
+
+    return staffName
+}
+
 @Composable
 fun DaysOfWeekTitle(daysOfWeek: List<DayOfWeek>) {
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -714,7 +828,8 @@ private fun notScheduledInWeeks(context: Context, visibleMonth: CalendarMonth): 
         val cursor: Cursor = db.rawQuery(
             "SELECT * " +
                     "FROM ${DatabaseHelper.TABLE_STAFF} " +
-                    "WHERE ${DatabaseHelper.COLUMN_ID} NOT IN " +
+                    "WHERE ${DatabaseHelper.COLUMN_STATUS} = 'active' AND " +
+                    "${DatabaseHelper.COLUMN_ID} NOT IN " +
                     "(SELECT ${DatabaseHelper.COLUMN_STAFF_ID} FROM ${DatabaseHelper.TABLE_SHIFTS} WHERE ${DatabaseHelper.COLUMN_SHIFT_DATE}>='${week.first().date}' AND ${DatabaseHelper.COLUMN_SHIFT_DATE}<='${week.last().date}')",
             null
         )
@@ -734,4 +849,12 @@ private fun notScheduledInWeeks(context: Context, visibleMonth: CalendarMonth): 
     }
     db.close()
     return weeksAndUnscheduledStaff
+}
+
+private fun FormatDateForDisplay(calendarDate: String): String? {
+    val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.CANADA)
+    val outputFormat = SimpleDateFormat("MMM d", Locale.CANADA)
+
+    val date = inputFormat.parse(calendarDate)
+    return date?.let { outputFormat.format(it) }
 }
