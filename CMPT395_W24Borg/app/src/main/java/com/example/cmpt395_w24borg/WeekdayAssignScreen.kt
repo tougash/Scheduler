@@ -85,14 +85,14 @@ fun WeekdayAssignScreen(
 {
     val context = LocalContext.current
     val dbHelper = DatabaseHelper(context)
-    var openingShift by remember { mutableStateOf(intArrayOf(0, 0)) }
-    var closingShift by remember { mutableStateOf(intArrayOf(0, 0)) }
+    var openingShift by remember { mutableStateOf(intArrayOf(0, 0, 0)) }
+    var closingShift by remember { mutableStateOf(intArrayOf(0, 0, 0)) }
     if (openingShift.all { it == 0 } && closingShift.all { it == 0 }) {
         openingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "open")
         closingShift = loadShiftEmployeesFromDatabase(context, calendarDate, "close")
     }
-    var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
-    var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0)) }
+    var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0, 0)) }
+    var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0, 0)) }
     var duplicatesDialog by remember { mutableStateOf(false) }
     var saveIfDuplicates by remember { mutableStateOf(false) }
     var trainingDialog by remember { mutableStateOf(false) }
@@ -369,51 +369,36 @@ private fun saveAssignedShift(
 ) {
     val db = dbHelper.writableDatabase
 
-    println("open 1: " + openingShift[0])
-    println("open 2: " + openingShift[1])
-    println("close 1: " + closingShift[0])
-    println("close 2: " + closingShift[1])
-
-    println("previousOpeningIds 1: " + previousOpeningIds[0])
-    println("previousOpeningIds 2: " + previousOpeningIds[1])
-    println("previousClosingIds 1: " + previousClosingIds[0])
-    println("previousClosingIds 2: " + previousClosingIds[1])
-
-
-    // remove shifts if applicable
-    if (previousOpeningIds[0] != 0) {
-        dbHelper.removeShift(db, previousOpeningIds[0], calendarDate, "open")
-        // reset the variable now that the shift is removed
-        previousOpeningIds[0] = 0
-    }
-    if (previousOpeningIds[1] != 0) {
-        dbHelper.removeShift(db, previousOpeningIds[1], calendarDate, "open")
-        // reset the variable now that the shift is removed
-        previousOpeningIds[1] = 0
-    }
-    if (previousClosingIds[0] != 0) {
-        dbHelper.removeShift(db, previousClosingIds[0], calendarDate, "close")
-        // reset the variable now that the shift is removed
-        previousClosingIds[0] = 0
-    }
-    if (previousClosingIds[1] != 0) {
-        dbHelper.removeShift(db, previousClosingIds[1], calendarDate, "close")
-        // reset the variable now that the shift is removed
-        previousClosingIds[1] = 0
+    // remove opening shift(s) if applicable
+    for (i in 0..2) {
+        if (previousOpeningIds[i] != 0) {
+            dbHelper.removeShift(db, previousOpeningIds[i], calendarDate, "open")
+            // reset the variable now that the shift is removed
+            previousOpeningIds[i] = 0
+        }
     }
 
-    // add shifts if applicable
-    if (openingShift[0] != 0) {
-        dbHelper.insertShift(db, openingShift[0], calendarDate,"open")
+    // remove closing shift(s) if applicable
+    for (i in 0..2) {
+        if (previousClosingIds[i] != 0) {
+            dbHelper.removeShift(db, previousClosingIds[i], calendarDate, "close")
+            // reset the variable now that the shift is removed
+            previousClosingIds[i] = 0
+        }
     }
-    if (openingShift[1] != 0) {
-        dbHelper.insertShift(db, openingShift[1], calendarDate,"open")
+
+    // add opening shift assignment(s) if applicable
+    for (i in 0..2) {
+        if (openingShift[i] != 0) {
+            dbHelper.insertShift(db, openingShift[i], calendarDate,"open")
+        }
     }
-    if (closingShift[0] != 0) {
-        dbHelper.insertShift(db, closingShift[0], calendarDate, "close")
-    }
-    if (closingShift[1] != 0) {
-        dbHelper.insertShift(db, closingShift[1], calendarDate,"close")
+
+    // add closing shift assignment(s) if applicable
+    for (i in 0..2) {
+        if (closingShift[i] != 0) {
+            dbHelper.insertShift(db, closingShift[i], calendarDate,"close")
+        }
     }
 
     // update busy day status for this calendar date
@@ -421,6 +406,9 @@ private fun saveAssignedShift(
         dbHelper.insertBusyDay(db, calendarDate)
     } else {
         dbHelper.removeBusyDay(db, calendarDate)
+        // remove extra assigned staff as they are no longer needed if its not a busy day anymore
+        dbHelper.removeShift(db, openingShift[2], calendarDate, "open")
+        dbHelper.removeShift(db, closingShift[2], calendarDate, "close")
     }
 }
 
@@ -694,12 +682,9 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
     var selected by remember { mutableStateOf<StaffMember?>(null) }
     var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
-    if(shiftMembers[1] > 0)
-    {
-        for (s:StaffMember in staffList)
-        {
-            if(s.id == shiftMembers[1])
-            {
+    if(shiftMembers[2] > 0) {
+        for (s:StaffMember in staffList) {
+            if(s.id == shiftMembers[2]) {
                 selected = s
                 break;
             }
@@ -734,12 +719,12 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
                     expanded = false
                     if (shiftNotChanged) {
                         // only save previously saved shift id, not all changes to shift id
-                        if (shiftMembers[1] != 0) {
-                            previousOpeningShiftIDs[1] = shiftMembers[1]
+                        if (shiftMembers[2] != 0) {
+                            previousOpeningShiftIDs[2] = shiftMembers[2]
                             shiftNotChanged = false
                         }
                     }
-                    shiftMembers[1] = 0
+                    shiftMembers[2] = 0
                 }
             )
             filteredStaff.forEachIndexed { index, staff ->
@@ -748,18 +733,18 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
                     onClick = {
                         selected = staff
                         expanded = false
-                        if (shiftMembers[1] == 0) {
-                            shiftMembers[1] = staff.id
+                        if (shiftMembers[2] == 0) {
+                            shiftMembers[2] = staff.id
                         } else {
                             // update shift
                             if (shiftNotChanged) {
                                 // only save previously saved shift id, not all changes to shift id
-                                if (shiftMembers[1] != 0) {
-                                    previousOpeningShiftIDs[1] = shiftMembers[1]
+                                if (shiftMembers[2] != 0) {
+                                    previousOpeningShiftIDs[2] = shiftMembers[2]
                                     shiftNotChanged = false
                                 }
                             }
-                            shiftMembers[1] = staff.id
+                            shiftMembers[2] = staff.id
                         }
                     }
                 )
@@ -1002,12 +987,9 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
     var selected by remember { mutableStateOf<StaffMember?>(null) }
     var shiftNotChanged by remember { mutableStateOf(true) } // for updating shifts so that multiple changes don't overwrite shift that needs to be saved
 
-    if(shiftMembers[1] > 0)
-    {
-        for (s:StaffMember in staffList)
-        {
-            if(s.id == shiftMembers[1])
-            {
+    if(shiftMembers[2] > 0) {
+        for (s:StaffMember in staffList) {
+            if(s.id == shiftMembers[2]) {
                 selected = s
                 break;
             }
@@ -1042,12 +1024,12 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
                     expanded = false
                     if (shiftNotChanged) {
                         // only save previously saved shift id, not all changes to shift id
-                        if (shiftMembers[1] != 0) {
-                            previousClosingShiftIDs[1] = shiftMembers[1]
+                        if (shiftMembers[2] != 0) {
+                            previousClosingShiftIDs[2] = shiftMembers[2]
                             shiftNotChanged = false
                         }
                     }
-                    shiftMembers[1] = 0
+                    shiftMembers[2] = 0
                 }
             )
             filteredStaff.forEachIndexed { index, staff ->
@@ -1056,18 +1038,18 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
                     onClick = {
                         selected = staff
                         expanded = false
-                        if (shiftMembers[1] == 0) {
-                            shiftMembers[1] = staff.id
+                        if (shiftMembers[2] == 0) {
+                            shiftMembers[2] = staff.id
                         } else {
                             // update shift
                             if (shiftNotChanged) {
                                 // only save previously saved shift id, not all changes to shift id
-                                if (shiftMembers[1] != 0) {
-                                    previousClosingShiftIDs[1] = shiftMembers[1]
+                                if (shiftMembers[2] != 0) {
+                                    previousClosingShiftIDs[2] = shiftMembers[2]
                                     shiftNotChanged = false
                                 }
                             }
-                            shiftMembers[1] = staff.id
+                            shiftMembers[2] = staff.id
                         }
                     }
                 )
@@ -1081,20 +1063,19 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
 private fun loadShiftEmployeesFromDatabase(context: Context, date:String, shift:String): IntArray {
     val dbHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    var workingStaff = IntArray(2)
+    var workingStaff = IntArray(3)
     workingStaff.fill(0)
 
     val cursorForShift: Cursor = db.rawQuery("SELECT STAFF_ID FROM SHIFTS WHERE DATE = '$date' AND TIME = '$shift'", null)
     val staffIdIndex = cursorForShift.getColumnIndex("STAFF_ID")
 
-    if(cursorForShift.moveToFirst())
-    {
-        workingStaff[0] = cursorForShift.getInt(staffIdIndex)
-        if(cursorForShift.moveToNext())
-        {
-            workingStaff[1] = cursorForShift.getInt(staffIdIndex)
-        }
+    // Use the cursor to add data to the array list
+    var currentIndex = 0
+    while (cursorForShift.moveToNext() && currentIndex < 3) {
+        workingStaff[currentIndex] = cursorForShift.getInt(staffIdIndex)
+        currentIndex++
     }
+
     cursorForShift.close()
     db.close()
     return workingStaff
