@@ -152,7 +152,6 @@ class DatabaseHelper(context: Context) :
         insertAvailabilityDay(db, 18, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
         insertAvailabilityDay(db, 19, "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes", "yes")
 
-        insertBusyDay(db, "2024-03-14")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
