@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,23 +14,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.IconButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -37,13 +36,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.cmpt395_w24borg.objects.StaffMember
+import com.example.cmpt395_w24borg.objects.Training
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +62,29 @@ fun StaffListScreen(
     navController: NavController,
     staffList:List<StaffMember>
 ) {
+    var showFilterOptions by remember { mutableStateOf(false) }
+    var selectedFilters by remember { mutableStateOf(emptyList<String>()) }
+    val filteredStaffList = remember {
+        derivedStateOf {
+            if (selectedFilters.isEmpty()) {
+                staffList
+            } else {
+                staffList.filter { staffMember ->
+                    // check if staff member meets all filter conditions based on the selected filters
+                    selectedFilters.all { filter ->
+                        when (filter) {
+                            "Trained to Open" -> staffMember.training == Training.OPENING || staffMember.training == Training.BOTH
+                            "Trained to Close" -> staffMember.training == Training.CLOSING || staffMember.training == Training.BOTH
+                            "Untrained" -> staffMember.training == Training.NONE
+                            "Active" -> staffMember.status == "active"
+                            "Inactive" -> staffMember.status == "inactive"
+                            else -> false
+                        }
+                    }
+                }
+            }
+        }
+    }.value
 
     // the scaffolding aligns the top banner with the rest of the content that'll be on the screen
     Scaffold(
@@ -71,14 +98,30 @@ fun StaffListScreen(
                     Text(
                         text = "Staff",
                         fontSize = 30.sp,
-                        modifier = Modifier.padding(8.dp)
+                        //modifier = Modifier.padding(8.dp)
                     )
+                },
+                navigationIcon = {
+                    androidx.compose.material3.IconButton(
+                        onClick = {
+                             showFilterOptions = !showFilterOptions
+                        },
+                        modifier = Modifier.padding(start = 5.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.FilterList,
+                            contentDescription = "Filter",
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .size(30.dp)
+                        )
+                    }
                 },
                 actions = {
                     IconButton(
                         onClick = { navController.navigate(Screen.StaffEditScreen.route, null) },
                         modifier = Modifier
-                            .padding(end = 25.dp)
+                            .padding(end = 5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.PersonAdd,
@@ -149,24 +192,38 @@ fun StaffListScreen(
                 }
             }
         }
-    ) { innerPadding ->
-        // main content goes here
+    ) { Column(
+        modifier = Modifier.padding(it)
+    ) {
+        if (showFilterOptions) {
+            FilterChips(
+                selectedFilters = selectedFilters,
+                filterOptions = listOf("Trained to Open", "Trained to Close", "Untrained", "Active", "Inactive"),
+                onFilterSelected = { filter ->
+                    selectedFilters = if (selectedFilters.contains(filter)) {
+                        selectedFilters - filter
+                    } else {
+                        selectedFilters + filter
+                    }
+                }
+            )
+        }
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .weight(1f)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(5.dp)
         ) {
-            // iterates through the names in staffList
-            itemsIndexed(staffList) { index, item ->
+            itemsIndexed(filteredStaffList) { index, item ->
                 StaffCard(
-                    staffMemberToShow = staffList[index],
-                    staffId = staffList[index].id,
+                    staffMemberToShow = filteredStaffList[index],
+                    staffId = filteredStaffList[index].id,
                     navController = navController
                 )
             }
         }
+    }
     }
 }
 
@@ -195,6 +252,48 @@ private fun ResizeCard(text: String): Int
 }
 
 @Composable
+fun FilterChips(
+    selectedFilters: List<String>,
+    filterOptions: List<String>,
+    onFilterSelected: (String) -> Unit
+) {
+    Column {
+        //Text("Filters", modifier = Modifier.padding(top = 10.dp, start = 15.dp), fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+            ) {
+                itemsIndexed(filterOptions) { index, filter ->
+                    val isSelected = selectedFilters.contains(filter)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Chip(
+                        text = filter,
+                        isSelected = isSelected,
+                        onClick = { onFilterSelected(filter) }
+                    )
+                }
+            }
+        }
+
+}
+
+@Composable
+fun Chip(text: String, isSelected: Boolean, onClick: () -> Unit) {
+    Surface(
+        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White,
+        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(width = 1.dp, color = Color.LightGray),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp)
+        ) {
+            Text(text = text, modifier = Modifier.padding(horizontal = 8.dp))
+        }
+    }
+}
+
+@Composable
 // displays a staff member
 private fun StaffCard(
     staffMemberToShow: StaffMember,
@@ -220,7 +319,9 @@ private fun StaffCard(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
                 //.wrapContentWidth()
         ) {
             Text(
