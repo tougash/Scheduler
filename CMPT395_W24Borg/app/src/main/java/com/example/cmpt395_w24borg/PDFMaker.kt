@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.os.Environment
 import androidx.compose.ui.text.capitalize
 import com.example.cmpt395_w24borg.DatabaseHelper
+import com.example.cmpt395_w24borg.objects.StaffMember
 import com.itextpdf.text.Document
 import com.itextpdf.text.FontFactory
 import com.itextpdf.text.Paragraph
@@ -52,12 +53,21 @@ class PDFMaker {
             val cursorForMonth: Cursor =  dbHelper.readableDatabase.rawQuery("SELECT * FROM ${"SHIFTS"} WHERE ${"DATE"} LIKE '$monthString%' AND ${"TIME"} = '${"open"}'", null)
             val staffIdColIndex = cursorForMonth.getColumnIndex(DatabaseHelper.COLUMN_STAFF_ID)
             val dayColIndex = cursorForMonth.getColumnIndex(DatabaseHelper.COLUMN_SHIFT_DATE)
+            var staffMember = staff[0]
             if(cursorForMonth.moveToFirst())
             {
                 do {
                     var temp = ""
                     val staffId = cursorForMonth.getInt(staffIdColIndex)
-                    temp += staff[staffId-1].pName + "(" + staff[staffId-1].training + ")\n"
+                    for (member in staff)
+                    {
+                        if (member.id == staffId)
+                        {
+                            staffMember = member
+                            break
+                        }
+                    }
+                    temp += staffMember.pName + "(" + staffMember.training + ")\n"
                     val day = cursorForMonth.getString(dayColIndex).split("-")[2].toInt()
                     days[day] += temp
                 } while (cursorForMonth.moveToNext())
@@ -72,7 +82,14 @@ class PDFMaker {
                 do {
                     var temp = ""
                     val staffId = cursorForMonthClosing.getInt(staffIdColIndex)
-                    temp += staff[staffId-1].pName + "(" + staff[staffId-1].training + ")\n"
+                    for (member in staff)
+                    {
+                        if (member.id == staffId)
+                        { staffMember = member
+                            break
+                        }
+                    }
+                    temp += staffMember.pName + "(" + staffMember.training + ")\n"
                     val day = cursorForMonthClosing.getString(dayColIndex).split("-")[2].toInt()
                     days[day] += temp
                 } while (cursorForMonthClosing.moveToNext())
