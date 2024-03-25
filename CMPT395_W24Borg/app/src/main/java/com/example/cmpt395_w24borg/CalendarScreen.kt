@@ -137,7 +137,7 @@ fun CalendarScreen(navController: NavController) {
                             contentDescription = "Info",
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier
-                                .size(35.dp)
+                                .size(30.dp)
                         )
                     }
                 },
@@ -146,14 +146,14 @@ fun CalendarScreen(navController: NavController) {
                         onClick = {
                             PDFMaker.makePdf(context,monthToPrint)
                         },
-                        modifier = Modifier.padding(start = 5.dp)
+                        modifier = Modifier.padding(end = 5.dp)
                     ) {
                         Icon(
                             Icons.Outlined.Download,
                             contentDescription = "Download",
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier
-                                .size(35.dp)
+                                .size(30.dp)
                         )
                     }
                 },
