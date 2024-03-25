@@ -109,6 +109,7 @@ fun CalendarScreen(navController: NavController) {
     var infoDialog by remember { mutableStateOf(false) }
     var missingStaffDialog by remember { mutableStateOf(false) }
     var weekOf: Pair<MutableList<LocalDate>, List<Int>>? by remember { mutableStateOf(null) }
+    var monthToPrint: YearMonth? by remember { mutableStateOf(null)}
 
     Scaffold(
         topBar = {
@@ -143,7 +144,7 @@ fun CalendarScreen(navController: NavController) {
                 actions = {
                     IconButton(
                         onClick = {
-                            //PdfMaker.makePdf()
+                            PDFMaker.makePdf(context,monthToPrint)
                         },
                         modifier = Modifier.padding(start = 5.dp)
                     ) {
@@ -235,6 +236,7 @@ fun CalendarScreen(navController: NavController) {
                 firstVisibleMonth = currentMonth,
                 firstDayOfWeek = daysOfWeek.first()
             )
+            monthToPrint = state.firstVisibleMonth.yearMonth
             val coroutineScope = rememberCoroutineScope()
             val visibleMonth = rememberFirstMostVisibleMonth(state, viewportPercent = 90f)
             var selectedDate by remember { mutableStateOf(LocalDate.now()) }
