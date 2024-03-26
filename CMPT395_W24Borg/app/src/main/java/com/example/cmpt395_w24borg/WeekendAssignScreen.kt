@@ -82,7 +82,7 @@ fun WeekendAssignScreen(
     var trainingDialog by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf(false) }
     var busyDayCheckState by remember { mutableStateOf(dbHelper.hasBusyDay(dbHelper.readableDatabase, calendarDate)) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
-
+    var busyShiftNotRemoved by remember { mutableStateOf(true) }
     // Function to get staff member IDs working on this day
     if (shiftIDs.all { it == 0 }) {
         shiftIDs = isStaffWorking(context, calendarDate, staffList)
@@ -123,6 +123,7 @@ fun WeekendAssignScreen(
                             if (trainingSatisfied) {
                                 saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper, busyDayCheckState)
                                 Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                                busyShiftNotRemoved = true
                             }
                             else {
                                 trainingDialog = true
@@ -161,6 +162,20 @@ fun WeekendAssignScreen(
                             checked = busyDayCheckState,
                             onCheckedChange = { isChecked ->
                                 busyDayCheckState = isChecked
+                                if (!isChecked) {
+                                    if (busyShiftNotRemoved) {
+                                        // move the id of the staff assigned to the busy day to the previous shift ids so that they get removed
+                                        if (shiftIDs[2] != 0) {
+                                            previousShiftIDs[2] = shiftIDs[2]
+                                            busyShiftNotRemoved = false
+                                            shiftIDs[2] = 0
+                                        }
+                                    } else {
+                                        // when the id in the busy day dropdown was not saved, and the busy day is removed
+                                        // then can just reset the id without trying to remove the shift assignment
+                                        shiftIDs[2] = 0
+                                    }
+                                }
                             }
                         )
                         Text("Busy Day")
@@ -276,8 +291,12 @@ private fun saveAssignedShift(
         dbHelper.insertBusyDay(db, calendarDate)
     } else {
         dbHelper.removeBusyDay(db, calendarDate)
-        // remove third assigned staff as they are no longer needed if its not a busy day anymore
-        dbHelper.removeShift(db, shiftIDs[2], calendarDate, "full")
+        if (shiftIDs[2] != 0) {
+            // remove third assigned staff as they are no longer needed if its not a busy day anymore
+            dbHelper.removeShift(db, shiftIDs[2], calendarDate, "full")
+            // reset the variable now that the shift is removed
+            shiftIDs[2] = 0
+        }
     }
 }
 
