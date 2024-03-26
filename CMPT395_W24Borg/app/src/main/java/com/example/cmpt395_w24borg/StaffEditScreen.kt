@@ -913,16 +913,23 @@ private fun FirstNameField(
 private fun nameExists(name: String, context: Context): Boolean {
     val dbHelper: DatabaseHelper = DatabaseHelper(context)
     val db = dbHelper.readableDatabase
-    val cursorForPrefName: Cursor = db.rawQuery(
-        "SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_PREFERRED_NAME}='$name'",
+
+    val cursorForPrefName: Cursor = db.query(
+        DatabaseHelper.TABLE_STAFF,
+        null,
+        "${DatabaseHelper.COLUMN_PREFERRED_NAME} = ?",
+        arrayOf(name),
+        null,
+        null,
         null
     )
 
-    if (cursorForPrefName.moveToFirst()) {
-        return true
-    } else {
-        return false
-    }
+    val nameExists = cursorForPrefName.moveToFirst()
+
+    cursorForPrefName.close()
+    db.close()
+
+    return nameExists
 }
 
 @Composable
