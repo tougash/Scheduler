@@ -72,6 +72,7 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontWeight.Companion.Bold
 import androidx.compose.ui.text.font.FontWeight.Companion.Medium
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -380,17 +381,18 @@ fun CalendarScreen(navController: NavController) {
                         weekOf?.let { (week, unscheduledStaff) ->
                             Text(
                                 "${FormatDateForDisplay(week.first().toString())} to ${FormatDateForDisplay(week.last().toString())}",
-                                fontSize = 18.sp
+                                fontSize = 18.sp,
+                                fontWeight = Medium
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
 
                             // sorts the names alphabetically
                             val sortedStaffNames = unscheduledStaff.map { staffId ->
                                 GetStaffNames(context, staffId)
                             }.sorted()
 
-                            sortedStaffNames.forEach { staffName ->
-                                Text("- $staffName", fontSize = 16.sp)
+                            sortedStaffNames.forEach { prefName ->
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(prefName, fontSize = 16.sp)
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -700,7 +702,7 @@ fun GetStaffNames(context: Context, staffId: Int): String {
         val preferredName = cursor.getString(columnIndexPreferredName)
         val lastName = cursor.getString(columnIndexLastName)
 
-        staffName = "$firstName \"$preferredName\" $lastName"
+        staffName = "$preferredName"
     }
 
     cursor.close()

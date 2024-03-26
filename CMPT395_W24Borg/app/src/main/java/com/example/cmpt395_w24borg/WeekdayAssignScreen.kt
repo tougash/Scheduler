@@ -547,7 +547,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Staff 1: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -555,7 +555,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift assignment>") },
+                text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
                 onClick = {
                     selected = null
                     expanded = false
@@ -571,7 +571,7 @@ private fun DropdownForStaff1(dbHelper: DatabaseHelper, calendarDate: String, co
             )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
@@ -642,7 +642,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Staff 2: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -650,7 +650,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift assignment>") },
+                text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
                 onClick = {
                     selected = null
                     expanded = false
@@ -666,7 +666,7 @@ private fun DropdownForStaff2(dbHelper: DatabaseHelper, calendarDate: String, co
             )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
@@ -736,7 +736,7 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -744,7 +744,7 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift assignment>") },
+                text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
                 onClick = {
                     selected = null
                     expanded = false
@@ -760,7 +760,7 @@ private fun DropdownForBusyStaff1(dbHelper: DatabaseHelper, calendarDate: String
             )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
@@ -854,7 +854,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Staff 3: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -862,7 +862,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift assignment>") },
+                text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
                 onClick = {
                     selected = null
                     expanded = false
@@ -878,7 +878,7 @@ private fun DropdownForStaff3(dbHelper: DatabaseHelper, calendarDate: String, co
             )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
@@ -949,14 +949,14 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Staff 4: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {DropdownMenuItem(
-            text = { Text(text = "<Remove shift assignment>") },
+            text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
             onClick = {
                 selected = null
                 expanded = false
@@ -973,7 +973,7 @@ private fun DropdownForStaff4(dbHelper: DatabaseHelper, calendarDate: String, co
 
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
@@ -1041,7 +1041,7 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
                 .clickable { expanded = true }
                 .padding(16.dp)
         ) {
-            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.fName} \"${selected?.pName}\" ${selected?.lName} (${selected?.training})")
+            Text(if(selected == null) "Select Staff Member" else "Extra Staff: ${selected?.pName} (${selected?.training})")
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(
@@ -1049,7 +1049,7 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text(text = "<Remove shift assignment>") },
+                text = { Text(text = "<Remove shift assignment>", fontSize = 20.sp) },
                 onClick = {
                     selected = null
                     expanded = false
@@ -1065,7 +1065,7 @@ private fun DropdownForBusyStaff2(dbHelper: DatabaseHelper, calendarDate: String
             )
             filteredStaff.forEachIndexed { index, staff ->
                 DropdownMenuItem(
-                    text = { Text(text = "${staff.fName} \"${staff.pName}\" ${staff.lName} (${staff.training})") },
+                    text = { Text(text = "${staff.pName} (${staff.training})", fontSize = 20.sp) },
                     onClick = {
                         selected = staff
                         expanded = false
