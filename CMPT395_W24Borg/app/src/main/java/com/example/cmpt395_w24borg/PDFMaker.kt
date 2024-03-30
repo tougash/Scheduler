@@ -19,6 +19,8 @@ import com.itextpdf.text.pdf.*
 import java.io.File
 import java.io.FileOutputStream
 import java.time.YearMonth
+import java.util.Calendar
+import java.util.Date
 
 class PDFMaker {
 
@@ -28,15 +30,18 @@ class PDFMaker {
             val shifts = formatShifts(context, month)
             val name = month.month.toString().lowercase().replaceFirstChar { it.uppercase() } + "_Schedule_" + month.year.toString() + ".pdf"
             val newFile = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),name)
+            if(newFile.exists()) { newFile.delete()}
+
             val result = newFile.createNewFile()
+
             if (result) {
                 val pdfDoc = Document(PageSize.LETTER.rotate())
                 PdfWriter.getInstance(pdfDoc, FileOutputStream(newFile))
                 pdfDoc.open()
                 var line = month.month.toString().lowercase().replaceFirstChar { it.uppercase() } + " " + month.year.toString()
-                var text = Paragraph(Phrase(0f, line, FontFactory.getFont(FontFactory.TIMES_ROMAN, 20f, Font.BOLD, BaseColor(70, 130, 180))))
+                var text = Paragraph(Phrase(0f, line, FontFactory.getFont(FontFactory.HELVETICA, 20f, Font.BOLD, BaseColor(70, 130, 180))))
                 line = "                                                    Training: Opening = O, Closing = C, Both = B, None = N\n"
-                val legend = Paragraph(Phrase(0f, line, FontFactory.getFont(FontFactory.TIMES_ROMAN, 14f)))
+                val legend = Paragraph(Phrase(0f, line, FontFactory.getFont(FontFactory.HELVETICA, 14f)))
                 legend.alignment = Element.ALIGN_RIGHT
                 val buffer = Paragraph(Phrase(10f, " "))
                 pdfDoc.add(text)
@@ -46,10 +51,10 @@ class PDFMaker {
                 text.alignment = Element.ALIGN_LEFT
                 val calendar = PdfPTable(7)
                 calendar.widthPercentage = 100f
-                for (i in 1..(7*5)) {
-                    if (i <= month.lengthOfMonth()){
-                        text = Paragraph(Phrase(10f, "                       $i\n", FontFactory.getFont(FontFactory.TIMES_ROMAN, 14f, Font.BOLD, BaseColor(70, 130, 180))))
-                        text.add(Phrase(10f, shifts[i], FontFactory.getFont(FontFactory.TIMES_ROMAN, 14f,BaseColor(0, 0, 0))))
+                for (i in 0..(7*5)) {
+                    if (i <= month.lengthOfMonth()-1){
+                        text = Paragraph(Phrase(10f, "                       ${i+1} \n", FontFactory.getFont(FontFactory.TIMES_ROMAN, 14f, Font.BOLD, BaseColor(70, 130, 180))))
+                        text.add(Phrase(10f, shifts[i], FontFactory.getFont(FontFactory.HELVETICA, 14f,BaseColor(0, 0, 0))))
                         calendar.addCell(text)
                     }
                     else{calendar.addCell("")}
@@ -60,10 +65,13 @@ class PDFMaker {
         }
 
         fun formatShifts(context: Context, month: YearMonth): Array<String> {
-            var days = Array<String>(month.lengthOfMonth() + 1){"Opening:\n"}
-            for (i in days.indices)
+            var days = Array<String>(month.lengthOfMonth()){"Opening:\n"}
+            val c = Calendar.getInstance()
+            for (i in 0..days.size)
             {
-                if (i%7 == 0 || i == 6 || i == 13 || i == 20 || i == 27){days[i] = "Full:\n"}
+                val d = Date(month.year, month.monthValue-1, i)
+                c.time = d
+                if (c.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY || c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY){days[i] = "Full:\n"}
             }
             val monthString = when {
                 month.monthValue < 10 -> month.year.toString() + "-0" + month.monthValue.toString()
@@ -90,7 +98,7 @@ class PDFMaker {
                     }
                     temp += " - " + staffMember.pName + " (" + staffMember.training.toString().first() + ")\n"
                     val day = cursorForMonth.getString(dayColIndex).split("-")[2].toInt()
-                    days[day] += temp
+                    days[day-1] += temp
                 } while (cursorForMonth.moveToNext())
             }
             cursorForMonth.close()
@@ -98,7 +106,7 @@ class PDFMaker {
 
             for(i in days.indices){
                 if (days[i] == "Opening:\n"){days[i] += "\n\n"}
-                if (days[i] != "Full:\n"){days[i] += "Closing:\n"}
+                if (!days[i].startsWith("Full:\n")){days[i] += "Closing:\n"}
             }
 
             if(cursorForMonthClosing.moveToFirst())
@@ -115,7 +123,7 @@ class PDFMaker {
                     }
                     temp += " - " + staffMember.pName + " (" + staffMember.training.toString().first() + ")\n"
                     val day = cursorForMonthClosing.getString(dayColIndex).split("-")[2].toInt()
-                    days[day] += temp
+                    days[day-1] += temp
                 } while (cursorForMonthClosing.moveToNext())
             }
             for(i in days.indices){
@@ -139,7 +147,7 @@ class PDFMaker {
                     }
                     temp += " - " + staffMember.pName + " (" + staffMember.training.toString().first() + ")\n"
                     val day = cursorForMonthFull.getString(dayColIndex).split("-")[2].toInt()
-                    days[day] += temp
+                    days[day-1] += temp
                 } while (cursorForMonthFull.moveToNext())
             }
             cursorForMonthFull.close()
