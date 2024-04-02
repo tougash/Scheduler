@@ -119,14 +119,29 @@ fun WeekendAssignScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            val trainingSatisfied = assessTrainingStatus(dbHelper, shiftIDs, previousShiftIDs)
-                            if (trainingSatisfied) {
-                                saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper, busyDayCheckState)
-                                Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-                                busyShiftNotRemoved = true
-                            }
-                            else {
-                                trainingDialog = true
+                            // Nothing to save if all slots are empty and user tries to click save then just show toast msg
+                            if (shiftIDs.all { it == 0 } && previousShiftIDs.all { it == 0 }) {
+                                Toast.makeText(context, "No shift assignment(s) to save!", Toast.LENGTH_SHORT).show()
+                            } else {
+                                val trainingSatisfied =
+                                    assessTrainingStatus(dbHelper, shiftIDs, previousShiftIDs)
+                                if (trainingSatisfied) {
+                                    saveAssignedShift(
+                                        previousShiftIDs,
+                                        shiftIDs,
+                                        calendarDate,
+                                        dbHelper,
+                                        busyDayCheckState
+                                    )
+                                    Toast.makeText(
+                                        context,
+                                        "Shift assignment(s) saved!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    busyShiftNotRemoved = true
+                                } else {
+                                    trainingDialog = true
+                                }
                             }
                         },
                         modifier = Modifier
@@ -222,11 +237,25 @@ fun WeekendAssignScreen(
                 Text("Insufficient Training")
             },
             text = {
-                Text("The current shift assignments do not meet the minimum training requirements. " +
-                        "Please review and select staff qualified to open and close.",
+                Text("Warning: The current shift assignments do not meet the minimum " +
+                        "training requirements. Would you still like to save?",
                     fontSize = 16.sp)
             },
-            confirmButton = { },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent
+                    ),
+                    onClick = {
+                        saveAssignedShift(previousShiftIDs, shiftIDs, calendarDate, dbHelper, busyDayCheckState)
+                        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                        busyShiftNotRemoved = true
+                        trainingDialog = false
+                    }
+                ) {
+                    Text("SAVE", color = MaterialTheme.colorScheme.tertiary)
+                }
+            },
             dismissButton = {
                 androidx.compose.material3.Button(
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent),
@@ -234,7 +263,7 @@ fun WeekendAssignScreen(
                         trainingDialog = false
                     }
                 ) {
-                    Text("OK", color = MaterialTheme.colorScheme.tertiary)
+                    Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
                 }
             }
         )
@@ -251,6 +280,7 @@ private fun assessTrainingStatus(dbHelper: DatabaseHelper, shiftIDs: MutableList
     // No staff have been selected and the change is from a removal
     if (shiftIDs.all { it == 0 } && !previousShiftIDs.contains(0)) return true
 
+    // training is satisfied if there is one staff trained for both
     for (staffId in shiftIDs) {
         if (staffId != 0) { // Ensure id is not zero
             fullShiftTraining.add(getTrainingFromID(dbHelper, staffId))
@@ -260,7 +290,30 @@ private fun assessTrainingStatus(dbHelper: DatabaseHelper, shiftIDs: MutableList
         trainingSatisfied = true
     }
 
-    println(fullShiftTraining)
+    // training is also satisfied if there is one staff trained for opening as well as one staff trained for closing
+    if (!trainingSatisfied) {
+        var openSufficient: Boolean = false
+        var closeSufficient: Boolean = false
+        for (staffId in shiftIDs) {
+            val training = getTrainingFromID(dbHelper, staffId)
+            if (training == Training.OPENING) {
+                openSufficient = true
+                break
+            }
+        }
+        for (staffId in shiftIDs) {
+            val training = getTrainingFromID(dbHelper, staffId)
+            if (training == Training.CLOSING) {
+                closeSufficient = true
+                break
+            }
+        }
+
+        if (openSufficient && closeSufficient) {
+            trainingSatisfied = true
+        }
+    }
+
     return trainingSatisfied
 }
 
