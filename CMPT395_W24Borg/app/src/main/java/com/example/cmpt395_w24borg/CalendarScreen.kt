@@ -529,7 +529,7 @@ fun Day(
                 .align(Alignment.TopCenter)
         )
 
-        if (missingShifts || !trainingSufficient) {
+        if ((missingShifts || !trainingSufficient) && day.position == DayPosition.MonthDate) {
             Icon(
                 Icons.Filled.ErrorOutline,
                 contentDescription = "Error",
