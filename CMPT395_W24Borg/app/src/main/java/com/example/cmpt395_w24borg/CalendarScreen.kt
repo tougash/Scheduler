@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavController
+import com.example.cmpt395_w24borg.objects.Training
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -324,6 +325,7 @@ fun CalendarScreen(navController: NavController) {
                         state = state,
                         dayContent = { day ->
                             Day(
+                                context,
                                 day = day,
                                 isSelected = selection == day,
                                 busyDays,
@@ -420,6 +422,7 @@ fun CalendarScreen(navController: NavController) {
 
 @Composable
 fun Day(
+    context: Context,
     day: CalendarDay,
     isSelected: Boolean = false,
     busyDays: Set<LocalDate>,
@@ -450,6 +453,56 @@ fun Day(
         missingShifts = true
     }
 
+    // check for sufficient training for the day
+    var openSufficient: Boolean = false
+    var closeSufficient: Boolean = false
+    var trainingSufficient:Boolean = false
+    val dbHelper = DatabaseHelper(context)
+    if (isWeekday) {
+
+            for (staffId in assignedStaffOpen) {
+                val training = getTrainingFromID(dbHelper, staffId)
+                if (training == Training.OPENING || training == Training.BOTH) {
+                    openSufficient = true
+                    break
+                }
+            }
+
+            for (staffId in assignedStaffClose) {
+                val training = getTrainingFromID(dbHelper, staffId)
+                if (training == Training.CLOSING || training == Training.BOTH) {
+                    closeSufficient = true
+                    break
+                }
+            }
+
+            if (openSufficient && closeSufficient){
+                trainingSufficient = true
+            }
+    } else if (isWeekend) {
+            for (staffId in assignedStaffWknd) {
+                val training = getTrainingFromID(dbHelper, staffId)
+                if (training == Training.BOTH) {
+                    trainingSufficient = true
+                    break
+                }
+            }
+
+            // check for 1 trained for opening and 1 trained for closing
+            for (staffId in assignedStaffWknd) {
+                val training = getTrainingFromID(dbHelper, staffId)
+                if (training == Training.OPENING) {
+                    openSufficient = true
+                } else if (training == Training.CLOSING) {
+                    closeSufficient = true
+                }
+            }
+
+            if (openSufficient && closeSufficient) {
+                trainingSufficient = true
+            }
+    }
+
     Box(
         modifier = Modifier
             .aspectRatio(0.8f) // This is important for square sizing!
@@ -476,7 +529,7 @@ fun Day(
                 .align(Alignment.TopCenter)
         )
 
-        if (missingShifts) {
+        if (missingShifts || !trainingSufficient) {
             Icon(
                 Icons.Filled.ErrorOutline,
                 contentDescription = "Error",
@@ -551,6 +604,28 @@ fun Day(
     }
 }
 
+private fun getTrainingFromID (dbHelper: DatabaseHelper, staffId: Int): Training {
+    val db = dbHelper.readableDatabase
+    val cursorForTraining: Cursor = db.rawQuery("SELECT * FROM ${DatabaseHelper.TABLE_STAFF} WHERE ${DatabaseHelper.COLUMN_ID}='$staffId'", null)
+    var trainedFor: Training = Training.NONE
+
+    if (cursorForTraining.moveToFirst()) {
+
+        val trainingColIndex = cursorForTraining.getColumnIndex(DatabaseHelper.COLUMN_TRAINING)
+        val trainingString = cursorForTraining.getString(trainingColIndex).lowercase()
+
+        trainedFor = when (trainingString) {
+            "opening" -> Training.OPENING
+            "closing" -> Training.CLOSING
+            "both" -> Training.BOTH
+            else -> Training.NONE
+        }
+    }
+
+    cursorForTraining.close()
+    return trainedFor
+}
+
 @Composable
 private fun InstructionDialog(
     onDismissRequest: () -> Unit,
@@ -562,7 +637,7 @@ private fun InstructionDialog(
     val iconText = buildAnnotatedString {
         append("Days marked with a red alert (")
         appendInlineContent(iconError, "[iconError]")
-        append(") indicate missing assigned shifts.")
+        append(") indicate missing assigned shifts or insufficient training.")
         append("\n\nDays marked with a star (")
         appendInlineContent(iconStar, "[iconStar]")
         append(") indicate busy days.\n\nThe boxes on the left of the calendar will indicate if a staff member hasn't been assigned for the week.")

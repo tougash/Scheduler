@@ -94,7 +94,7 @@ fun WeekdayAssignScreen(
     var previousClosingIds by remember { mutableStateOf(mutableListOf<Int>(0, 0, 0)) }
     var previousOpeningIds by remember { mutableStateOf(mutableListOf<Int>(0, 0, 0)) }
     var duplicatesDialog by remember { mutableStateOf(false) }
-    var saveIfDuplicates by remember { mutableStateOf(false) }
+    var saveConfirmed by remember { mutableStateOf(false) }
     var trainingDialog by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf(false) }
     var busyDayCheckState by remember { mutableStateOf(dbHelper.hasBusyDay(dbHelper.readableDatabase, calendarDate)) } ////////////////////////////////// CHECKBOX FOR BUSY DAY
@@ -131,25 +131,54 @@ fun WeekdayAssignScreen(
                 actions = {
                     IconButton(
                         onClick = { //////////////////////////////////////////////////////////////// SAVE BUTTON
-                            val trainingSatisfied = assessTrainingStatus(dbHelper, openingShift, closingShift, previousOpeningIds, previousClosingIds)
-
-                            if (trainingSatisfied) {
-                                val duplicates = (openingShift[0] in closingShift && openingShift[0] != 0) || (openingShift[1] in closingShift && openingShift[1] != 0)
+                            // Nothing to save if all slots are empty (not from shift removals)
+                            if (openingShift.all { it == 0 } &&
+                                closingShift.all { it == 0 } &&
+                                previousClosingIds.all { it == 0 } &&
+                                previousOpeningIds.all { it == 0 }
+                            ) {
+                                Toast.makeText(
+                                    context,
+                                    "No shift assignment(s) to save!",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                val trainingSatisfied = assessTrainingStatus(
+                                    dbHelper,
+                                    openingShift,
+                                    closingShift,
+                                    previousOpeningIds,
+                                    previousClosingIds
+                                )
+                                val duplicates =
+                                    (openingShift[0] in closingShift && openingShift[0] != 0) || (openingShift[1] in closingShift && openingShift[1] != 0)
                                 if (duplicates) {
                                     duplicatesDialog = true
                                 }
-                                else {
-                                    // Save shift right away if there are no duplicates
-                                    saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper, busyDayCheckState)
-                                    Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+                                if (!trainingSatisfied) {
+                                    trainingDialog = true
+                                }
+                                if (trainingSatisfied && !duplicates) {
+                                    // Save shift right away if there are no duplicates and training is satisfied
+                                    saveAssignedShift(
+                                        openingShift,
+                                        closingShift,
+                                        previousOpeningIds,
+                                        previousClosingIds,
+                                        calendarDate,
+                                        dbHelper,
+                                        busyDayCheckState
+                                    )
+                                    Toast.makeText(
+                                        context,
+                                        "Shift assignment(s) saved!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                     if (busyDayCheckState) {
                                         println("Busy day, date: $calendarDate")
                                     }
                                     busyShiftNotRemoved = true
                                 }
-                            } else {
-                                // Show training dialog and block from saving
-                                trainingDialog = true
                             }
                         },
                         modifier = Modifier
@@ -249,8 +278,48 @@ fun WeekdayAssignScreen(
                 }
             }
         }
+    }
 
-        if (duplicatesDialog) {
+    if (duplicatesDialog) {
+        if (trainingDialog) {
+            AlertDialog(
+                onDismissRequest = { trainingDialog = false },
+                title = {
+                    Text("Insufficient Training and Double Shift")
+                },
+                text = {
+                    Text("Warning: The current shift assignments do not meet the minimum " +
+                            "training requirements and a staff member is assigned to both shifts " +
+                            "on this day. Would you still like to save?",
+                        fontSize = 16.sp)
+                },
+                confirmButton = {
+                    androidx.compose.material3.Button(
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent
+                        ),
+                        onClick = {
+                            saveConfirmed = true
+                            trainingDialog = false
+                            duplicatesDialog = false
+                        }
+                    ) {
+                        Text("SAVE", color = MaterialTheme.colorScheme.tertiary)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.Button(
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                        onClick = {
+                            trainingDialog = false
+                            duplicatesDialog = false
+                        }
+                    ) {
+                        Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
+                    }
+                }
+            )
+        } else {
             AlertDialog(
                 onDismissRequest = { duplicatesDialog = false },
                 title = {
@@ -268,7 +337,7 @@ fun WeekdayAssignScreen(
                             containerColor = Color.Transparent
                         ),
                         onClick = {
-                            saveIfDuplicates = true
+                            saveConfirmed = true
                             duplicatesDialog = false
                         }
                     ) {
@@ -281,7 +350,6 @@ fun WeekdayAssignScreen(
                             containerColor = Color.Transparent
                         ),
                         onClick = {
-                            saveIfDuplicates = false
                             duplicatesDialog = false
                         }
                     ) {
@@ -290,29 +358,30 @@ fun WeekdayAssignScreen(
                 }
             )
         }
-        // Saves if user agrees to proceed with duplicates
-        if (saveIfDuplicates) {
-            saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper, busyDayCheckState)
-            Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
-            saveIfDuplicates = false
-            busyShiftNotRemoved = true
-        }
-
-
-    }
-
-    if(trainingDialog) {
+    } else if (trainingDialog) {
         AlertDialog(
             onDismissRequest = { trainingDialog = false },
             title = {
                 Text("Insufficient Training")
             },
             text = {
-                Text("The current shift assignments do not meet the minimum training requirements. " +
-                        "Please review and select at least one qualified staff per shift type.",
+                Text("Warning: The current shift assignments do not meet the minimum " +
+                        "training requirements. Would you still like to save?",
                     fontSize = 16.sp)
             },
-            confirmButton = { },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent
+                    ),
+                    onClick = {
+                        saveConfirmed = true
+                        trainingDialog = false
+                    }
+                ) {
+                    Text("SAVE", color = MaterialTheme.colorScheme.tertiary)
+                }
+            },
             dismissButton = {
                 androidx.compose.material3.Button(
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.Transparent),
@@ -320,10 +389,18 @@ fun WeekdayAssignScreen(
                         trainingDialog = false
                     }
                 ) {
-                    Text("OK", color = MaterialTheme.colorScheme.tertiary)
+                    Text("CANCEL", color = MaterialTheme.colorScheme.tertiary)
                 }
             }
         )
+    }
+
+
+    if (saveConfirmed){
+        saveAssignedShift(openingShift, closingShift, previousOpeningIds, previousClosingIds, calendarDate, dbHelper, busyDayCheckState)
+        Toast.makeText(context, "Shift assignment(s) saved!", Toast.LENGTH_SHORT).show()
+        busyShiftNotRemoved = true
+        saveConfirmed = false
     }
     
     if (infoDialog) {
