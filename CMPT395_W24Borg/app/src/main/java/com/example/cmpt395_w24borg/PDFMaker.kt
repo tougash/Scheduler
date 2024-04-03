@@ -25,12 +25,12 @@ import java.util.Date
 class PDFMaker {
 
     companion object {
-        fun makePdf(context: Context, month: YearMonth?){
-            if (month == null) {return}
+        fun makePdf(context: Context, month: YearMonth?): Boolean {
+            if (month == null) {return false}
             val shifts = formatShifts(context, month)
             val name = month.month.toString().lowercase().replaceFirstChar { it.uppercase() } + "_Schedule_" + month.year.toString() + ".pdf"
             val newFile = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),name)
-            if(newFile.exists()) { newFile.delete()}
+            if(newFile.exists()) {newFile.delete()}
 
             val result = newFile.createNewFile()
 
@@ -61,13 +61,15 @@ class PDFMaker {
                 }
                 pdfDoc.add(calendar)
                 pdfDoc.close()
+                return true
             }
+            return false
         }
 
         fun formatShifts(context: Context, month: YearMonth): Array<String> {
             var days = Array<String>(month.lengthOfMonth()){"Opening:\n"}
             val c = Calendar.getInstance()
-            for (i in 0..days.size)
+            for (i in days.indices)
             {
                 val d = Date(month.year, month.monthValue-1, i)
                 c.time = d
