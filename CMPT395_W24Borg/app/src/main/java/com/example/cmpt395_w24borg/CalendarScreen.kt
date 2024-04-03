@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -145,7 +146,9 @@ fun CalendarScreen(navController: NavController) {
                 actions = {
                     IconButton(
                         onClick = {
-                            PDFMaker.makePdf(context,monthToPrint)
+                            val pdf = PDFMaker.makePdf(context,monthToPrint)
+                            if(pdf) {Toast.makeText(context, "Schedule has been downloaded", Toast.LENGTH_LONG).show()}
+                            else{Toast.makeText(context, "Error downloading Schedule", Toast.LENGTH_LONG).show()}
                         },
                         modifier = Modifier.padding(end = 5.dp)
                     ) {
