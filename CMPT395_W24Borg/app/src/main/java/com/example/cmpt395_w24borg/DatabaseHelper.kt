@@ -106,7 +106,7 @@ class DatabaseHelper(context: Context) :
         db.execSQL(CREATE_BUSY_DAY_TABLE)
 
         // Use a separate database instance for inserting initial data
-        insertInitialData(db)
+        //insertInitialData(db)
     }
 
     private fun insertInitialData(db: SQLiteDatabase) {
